@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+coverage/
+.local/
+public/ocr/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+*.log
+.DS_Store
+.vercel/
+supabase/.temp/
+supabase/.branches/
+__pycache__/

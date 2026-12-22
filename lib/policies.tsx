@@ -1,0 +1,652 @@
+import Link from 'next/link'
+import type { ReactNode } from 'react'
+import { operator, type PageName } from './site'
+
+type Document = { intro: string; sections: [string, string, ReactNode][] }
+function section(id: string, title: string, body: ReactNode): [string, string, ReactNode] {
+  return [id, title, body]
+}
+const email = <a href={'mailto:' + operator.email}>{operator.email}</a>
+const identity = (
+  <>
+    {operator.name}, {operator.location}
+  </>
+)
+const privacy = <Link href="/privacy">Privacy Policy</Link>
+const cookies = <Link href="/cookies">Cookie Policy</Link>
+const guidelines = <Link href="/guidelines">Community Guidelines</Link>
+const contact = <Link href="/contact">contact Iventz</Link>
+
+export const policies: Record<PageName, Document> = {
+  terms: {
+    intro:
+      'Iventz is a free, independent student project for finding and sharing events. These terms explain the agreement you make when you join the community.',
+    sections: [
+      section(
+        'service',
+        'Using Iventz',
+        <>
+          <p>
+            {operator.name} operates Iventz from {operator.location}. You can browse and search
+            without an account. When you sign in, you agree to these terms and the {guidelines}. You
+            can save or print this page. The {privacy} and {cookies} explain data use and optional
+            choices.
+          </p>
+          <p>
+            You must be able to enter this agreement under the law that applies to you. If you need
+            a parent’s or guardian’s permission, obtain it before joining. Check any separate age
+            requirements set by event organizers.
+          </p>
+        </>,
+      ),
+      section(
+        'account',
+        'Your account',
+        <>
+          <p>
+            Use an email address or Google account you control. Keep sign-in links private. Sign out
+            on shared devices and{' '}
+            <Link href="/contact?topic=security">report suspected misuse</Link>. Choose a public
+            name that does not impersonate someone else.
+          </p>
+          <p>
+            You can stop using Iventz at any time. To close your account,{' '}
+            <Link href="/contact?topic=deletion">request deletion</Link> from your account address.
+            A person will review the request. Signing out ends the session on this device.
+          </p>
+        </>,
+      ),
+      section(
+        'events',
+        'Event details, tickets and deadlines',
+        <>
+          <p>
+            Members share announcements from other sites. The person who shares an event may have no
+            connection to the organizer. Iventz does not sell tickets, reserve places, collect
+            attendance fees or run the events listed by members.
+          </p>
+          <p>
+            “Going” adds an event to your private calendar. It does not register you. Check the
+            original source for the time zone, cancellations, eligibility, price, accessibility and
+            refunds before making plans. A deadline may apply only to a particular pass. Any ticket
+            or registration agreement is with the outside provider.
+          </p>
+        </>,
+      ),
+      section(
+        'contributions',
+        'What you share',
+        <>
+          <p>
+            Submit public links and accurate details. Write your own notes. Only share content you
+            have permission to use. Do not upload private messages, sign-in links, personal
+            invitations or lists of participants. Never use Iventz to harass, scam, impersonate or
+            expose another person.
+          </p>
+          <p>
+            You keep the rights to your contributions. You allow Iventz to store, format, display
+            and technically distribute them worldwide, without payment or exclusivity, only to
+            operate and moderate the service. This includes using hosting providers. This permission
+            ends when the content is removed, subject to necessary backups, dispute handling and
+            legal duties. It does not transfer rights to third-party announcements.
+          </p>
+          <p>
+            Delete your own comments using the bin button. To correct or remove a post,{' '}
+            <Link href="/contact?topic=correction">send us the link</Link>. Public event facts may
+            still be available independently of your contribution.
+          </p>
+        </>,
+      ),
+      section(
+        'ranking',
+        'How listings are prepared and ranked',
+        <>
+          <p>
+            We compare source links, names, places and dates. Software, including AI when available,
+            may propose descriptions and tags. Check the preview before publishing. A duplicate can
+            link to the original post, and ambiguous submissions may be held for review. The
+            original contributor keeps the credit.
+          </p>
+          <p>
+            Discover orders upcoming events by date. For you puts your chosen topics first. Clear
+            your interests in your profile to turn this off. Latest sorts by publication time.
+            Iventz does not sell placement in these results.
+          </p>
+        </>,
+      ),
+      section(
+        'moderation',
+        'Moderation and appeals',
+        <>
+          <p>
+            Automated checks can reject private links, limit repeated requests, identify duplicates
+            or flag inconsistencies. We may correct, limit or remove unlawful, unsafe, misleading or
+            infringing content and restrict accounts for serious or repeated violations. We consider
+            context, the impact on others and the interests of the author. A person reviews reported
+            violations and appeals.
+          </p>
+          <p>
+            Use <Link href="/contact?topic=report">Contact &amp; reports</Link> to flag a problem.
+            We explain restrictions and how to challenge them to the affected member where
+            permitted. If you disagree, <Link href="/contact?topic=appeal">request a review</Link>{' '}
+            with the decision and relevant information. You retain other available legal remedies.
+          </p>
+        </>,
+      ),
+      section(
+        'changes',
+        'Availability and changes',
+        <>
+          <p>
+            Features can change and the service can be interrupted. We aim to correct errors, but
+            cannot guarantee a complete or up-to-date catalogue. We will explain material changes to
+            these terms on the site before they take effect and ask for renewed agreement when
+            required.
+          </p>
+          <p>
+            Austrian law applies to the extent permitted by law. Mandatory protections in your
+            country of residence, statutory liability and access to the courts available to you
+            remain unaffected. For questions, {contact}.
+          </p>
+        </>,
+      ),
+    ],
+  },
+  privacy: {
+    intro:
+      'You can search without joining. If you sign in, you decide which events to save and which details to publish. This notice also covers people mentioned in public event announcements.',
+    sections: [
+      section(
+        'controller',
+        'Who is responsible?',
+        <p>
+          The controller is {identity}. Write to {email} or{' '}
+          <Link href="/contact?topic=privacy">make a privacy request</Link>. See the{' '}
+          <Link href="/imprint">Impressum</Link> for details about the project.
+        </p>,
+      ),
+      section(
+        'processing',
+        'What we use and why',
+        <>
+          <p>
+            These are the purposes and legal bases under the{' '}
+            <a href="https://eur-lex.europa.eu/eli/reg/2016/679/oj">
+              General Data Protection Regulation (GDPR)
+            </a>
+            .
+          </p>
+          <ul>
+            <li>
+              <strong>Browsing and security.</strong> Requests can include your IP address,
+              requested URL, timestamp, device and browser details, and error information. We need
+              to deliver pages, diagnose failures and prevent abuse. These are legitimate interests
+              under Article 6(1)(f). Search and filter text is processed in your browser.
+            </li>
+            <li>
+              <strong>Account and personal tools.</strong> We use your email, account identifier,
+              session and sign-in information to authenticate you. Your profile, interests, saves,
+              likes and plans provide features you request under Article 6(1)(b). An account is
+              optional, but we need a sign-in method for those features.
+            </li>
+            <li>
+              <strong>Google sign-in.</strong> If you choose Google, Supabase receives an account
+              identifier, email address and basic Google profile information, which may include a
+              name and photo. We use those details for authentication and account management. Your
+              public name is chosen separately. We do not request your Google Calendar, contacts or
+              Gmail messages.
+            </li>
+            <li>
+              <strong>Community contributions.</strong> We use submitted URLs, facts, notes, review
+              status, drafts, comments and timestamps to prepare posts, identify duplicates and host
+              discussions under Article 6(1)(b). Where public announcements identify other people,
+              we rely on our legitimate interest in providing accurate listings with attribution
+              under Article 6(1)(f), subject to their rights.
+            </li>
+            <li>
+              <strong>Reports and support.</strong> Messages, sender details and supporting
+              information help us resolve requests, protect the community and defend claims under
+              Article 6(1)(f). We process data under Article 6(1)(c) to meet legal obligations such
+              as responding to data rights requests.
+            </li>
+            <li>
+              <strong>Optional choices.</strong> We rely on consent under Article 6(1)(a) for
+              remembering your feed order and optional AI processing of your own personal data in
+              pasted text. You may refuse or withdraw consent without affecting earlier lawful
+              processing.
+            </li>
+          </ul>
+        </>,
+      ),
+      section(
+        'visibility',
+        'Who can see what?',
+        <>
+          <p>
+            <strong>Public.</strong> When you share an event, anyone can see your chosen name, a
+            public profile link, any city or bio you add, your note, the listing and its sources.
+            Comments, their author names, timestamps and aggregate like counts are public. Public
+            pages may be indexed or copied by others.
+          </p>
+          <p>
+            <strong>Private.</strong> Other members cannot browse your account email, interests,
+            individual likes, saved events, attendance plans, calendar, submissions or drafts. The
+            operator and service providers may access data when needed to run the site, investigate
+            a report or handle a request.
+          </p>
+          <p>
+            Event choices can reveal sensitive information. Avoid entering sensitive details about
+            yourself or others. We use the interests you select to order recommendations. We do not
+            infer sensitive traits from attendance or make decisions with legal or similarly
+            significant effects solely by automation.
+          </p>
+        </>,
+      ),
+      section(
+        'imports',
+        'Public sources and AI',
+        <>
+          <p>
+            Members supply links to organizers, partners and registration services. We may retrieve
+            the source and up to two related public pages, including public details about organizers
+            or speakers. The source site receives a server request. We do not pass along your
+            browser cookies. If your information appears in a listing, you can{' '}
+            <Link href="/contact?topic=privacy">object or request correction or removal</Link>{' '}
+            without an account.
+          </p>
+          <p>
+            For a public website, our server can send cleaned extracts and event details to Z.ai
+            and, if needed, OpenAI. A model can suggest a title, location, organizer, time, summary
+            and tags. Contact details are filtered where possible, but names may remain. We do not
+            send your account profile, private calendar or “Why share” note to these models.
+          </p>
+          <p>
+            For social posts we ask you for the announcement text. Screenshot recognition runs on
+            your device. The image stays there. Text you submit goes to Iventz for processing.
+            External AI is off for pasted or recognized text unless you select it for that
+            submission. You can instead use manual details. Remove personal information before
+            sending. Leave the box unchecked for future requests or {contact} about earlier
+            processing.
+          </p>
+        </>,
+      ),
+      section(
+        'providers',
+        'Service providers and transfers',
+        <>
+          <p>
+            Our Supabase project is in Frankfurt, Germany. Providers may process limited data
+            outside the European Economic Area for operations, security or support. A European
+            database region alone does not restrict all processing to Europe.
+          </p>
+          <ul>
+            <li>
+              <a href="https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq">
+                Supabase
+              </a>{' '}
+              provides sign-in, database storage and related email delivery. Its transfer
+              information describes standard contractual clauses for access from the US and
+              Singapore.
+            </li>
+            <li>
+              <a href="https://policies.google.com/privacy">Google</a> handles Google sign-in when
+              chosen and email correspondence sent to the project’s Gmail address. Google processes
+              data in several countries, including the US.
+            </li>
+            <li>
+              <a href="https://docs.z.ai/legal-agreement/privacy-policy">Z.ai</a> describes
+              Singapore as the usual processing location for API data. Its retention depends on
+              service, security, support and legal needs.{' '}
+              <a href="https://developers.openai.com/api/docs/guides/your-data">OpenAI</a> may
+              process data in the US. We request no stored completion. Its default abuse monitoring
+              logs may retain content for up to 30 days, with legal exceptions.
+            </li>
+            <li>
+              When the site is served through{' '}
+              <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, it handles connection,
+              delivery and security data. This can include processing in the US.
+            </li>
+          </ul>
+          <p>
+            Transfers outside the EEA require an applicable adequacy decision or another valid
+            safeguard, such as the European Commission’s standard contractual clauses. Contact us
+            for details or a copy of the safeguards for a particular service. Following an external
+            event link takes you to a separate site with its own privacy practices. We do not sell
+            personal data.
+          </p>
+        </>,
+      ),
+      section(
+        'retention',
+        'How long we keep data',
+        <>
+          <ul>
+            <li>
+              Profile details and interests remain until changed or the account is removed.
+              Reactions and plans remain until you undo them, the event is removed or the account is
+              deleted.
+            </li>
+            <li>
+              Submission history, including drafts and source links, is kept to support review,
+              prevent duplicates and document attribution while the account exists. A preview’s
+              30-minute publication window does not delete its record. We do not store the original
+              page HTML, uploaded image or pasted text as a separate submission field. Extracted
+              fields can contain parts of that text.
+            </li>
+            <li>
+              Comments remain until deleted, moderated, or removed with the account or event. After
+              account deletion shared listings can remain with the name removed. We review personal
+              details in the note or the listing as part of a deletion request.
+            </li>
+            <li>
+              We keep reports and correspondence until the issue and any related appeal are
+              resolved. We retain only what is needed longer for legal duties or claims. Operational
+              logs and backups follow the relevant provider’s security and recovery schedules. A
+              deleted record may remain in a restricted backup until it rotates out.
+            </li>
+          </ul>
+          <p>See the {cookies} for device storage periods and controls.</p>
+        </>,
+      ),
+      section(
+        'rights',
+        'Your rights and choices',
+        <>
+          <p>
+            You can request access, correction, erasure, restriction and, where applicable, a
+            portable copy of your data. You can withdraw consent at any time.{' '}
+            <strong>
+              You can object to processing based on legitimate interests for reasons related to your
+              particular situation.
+            </strong>{' '}
+            If you object, we will stop unless there are overriding legitimate grounds or a need to
+            handle legal claims.
+          </p>
+          <p>
+            In <Link href="/?view=profile">your profile</Link> you can edit your details, clear
+            interests and download account data. To make a request or{' '}
+            <Link href="/contact?topic=deletion">close an account</Link>, contact {email}. We may
+            ask for limited information to verify identity. We normally respond within one month and
+            will explain any permitted extension within that month.
+          </p>
+          <p>
+            You can lodge a complaint with your local supervisory authority or the{' '}
+            <a href="https://dsb.gv.at/eingabe-an-die-dsb/beschwerde">
+              Austrian Data Protection Authority
+            </a>
+            , Barichgasse 40–42, 1030 Vienna, Austria,{' '}
+            <a href="mailto:dsb@dsb.gv.at">dsb@dsb.gv.at</a>.
+          </p>
+        </>,
+      ),
+    ],
+  },
+  cookies: {
+    intro:
+      'Iventz uses essential browser storage and one optional feed preference. We do not use advertising pixels, analytics cookies or third-party tracking scripts.',
+    sections: [
+      section(
+        'choices',
+        'Your choice',
+        <>
+          <p>
+            Essential storage supports the functions you request. The optional preference is off
+            until you choose “Allow preferences” or turn it on in Cookie settings. You can continue
+            browsing, sign in and use your calendar with essential storage only.
+          </p>
+          <p>
+            Open <strong>Cookie settings</strong> in the footer to change your choice at any time.
+            Selecting “Essential only” removes the feed cookie immediately. The current tab stays
+            open. Your next fresh visit uses the default order.
+          </p>
+        </>,
+      ),
+      section(
+        'inventory',
+        'What this browser stores',
+        <>
+          <dl className="storage-list">
+            <dt>iventz_choice · Essential cookie</dt>
+            <dd>
+              Remembers the version, your choice and its expiry for 180 days from your decision. It
+              contains no account identifier.
+            </dd>
+            <dt>iventz_feed · Optional cookie</dt>
+            <dd>
+              Stores Latest or the default Discover / For you order. It expires with your choice,
+              within 180 days. It contains no search terms, topics or event IDs.
+            </dd>
+            <dt>sb-…-auth-token · Essential local storage</dt>
+            <dd>
+              Supabase stores session information for your requested sign-in on this browser. It is
+              refreshed during use and cleared on sign-out or when the session becomes invalid. A
+              temporary code verifier supports the sign-in exchange. If you abandon sign-in, it can
+              remain until another attempt or until you clear site data.
+            </dd>
+            <dt>iventz.auth.return · Essential local storage</dt>
+            <dd>
+              Remembers the section, event, date or profile to return to after sign-in. It is
+              removed after the return. An unfinished request can leave it until the next sign-in or
+              until you clear site data.
+            </dd>
+            <dt>iventz.preview.1 · Local demo only</dt>
+            <dd>
+              In a preview without a connected database, this holds the demo profile and actions in
+              this browser until site data is cleared. Never enter private data in a shared demo.
+            </dd>
+          </dl>
+        </>,
+      ),
+      section(
+        'controls',
+        'Clearing storage',
+        <>
+          <p>
+            Cookies are sent to the site by your browser. Local storage stays in the browser until
+            the app reads it. Your browser may also cache assets such as fonts and language files
+            for screenshot recognition. Browser settings can clear or block storage. Clearing it may
+            end a session, interrupt sign-in or reset your preferences. Your online account remains
+            available.
+          </p>
+          <p>
+            If you follow a Google sign-in or event link, the destination may use its own cookies.
+            Iventz cannot change those preferences. See our {privacy} for the services we use.
+          </p>
+        </>,
+      ),
+    ],
+  },
+  guidelines: {
+    intro:
+      'Help people find an event, understand what it involves and decide whether to go. These rules apply to posts, profiles, comments and submissions.',
+    sections: [
+      section(
+        'sources',
+        'Share a reliable source',
+        <>
+          <p>
+            Use a public event page, social announcement or registration link. Make sure the date,
+            location, price and organizer match the source. Keep ticket discounts separate from
+            application deadlines. If a date changes,{' '}
+            <Link href="/contact?topic=correction">send a correction</Link> with the official
+            update.
+          </p>
+          <p>
+            When an event is already listed, join the existing discussion. Do not submit duplicates
+            to gain credit. Say when you organize, sponsor or stand to benefit from an event. Avoid
+            unrelated promotions and undisclosed paid endorsements.
+          </p>
+        </>,
+      ),
+      section(
+        'rights',
+        'Respect privacy and creative work',
+        <>
+          <p>
+            Write in your own words. Link to the original instead of copying articles, artwork or
+            photos without permission. Do not share private invitations, access tokens, student
+            lists, private group conversations, personal contact details or sensitive information
+            about other people.
+          </p>
+          <p>
+            If you own material used without permission,{' '}
+            <Link href="/contact?topic=copyright">submit a rights notice</Link> with the exact page,
+            the original work and your relationship to it.
+          </p>
+        </>,
+      ),
+      section(
+        'conduct',
+        'Keep discussions safe',
+        <p>
+          Disagreement is welcome. Harassment, hate, threats, sexual exploitation, unlawful content,
+          impersonation, fraud, malicious links, spam and manipulation of reactions are prohibited.
+          Do not automate abusive requests, bypass access restrictions or interfere with the
+          service.
+        </p>,
+      ),
+      section(
+        'report',
+        'If something goes wrong',
+        <>
+          <p>
+            Anyone may <Link href="/contact?topic=report">report content</Link> without an account.
+            Include the exact page, the issue and enough context to check it. For suspected
+            illegality, use the <Link href="/contact?topic=illegal">illegal content notice</Link>.
+            Do not attach or redistribute harmful material. For immediate danger, contact local
+            emergency services.
+          </p>
+          <p>
+            We review the source, context and applicable rules. We can correct a post, ask for
+            clarification, limit visibility, remove content or restrict an account. See the{' '}
+            <Link href="/terms#moderation">moderation process</Link> or{' '}
+            <Link href="/contact?topic=appeal">appeal a decision</Link>.
+          </p>
+        </>,
+      ),
+    ],
+  },
+  imprint: {
+    intro: 'Iventz is an independent, non-commercial student project based in Linz, Austria.',
+    sections: [
+      section(
+        'operator',
+        'Operator and media owner',
+        <>
+          <p lang="de">Medieninhaber und Herausgeber gemäß § 25 Mediengesetz</p>
+          <address>
+            <strong>{operator.name}</strong>
+            <br />
+            {operator.location}
+            <br />
+            {email}
+          </address>
+          <p>
+            The operator runs the project as a private individual and is responsible for the website
+            and the processing of personal data.
+          </p>
+        </>,
+      ),
+      section(
+        'purpose',
+        'Purpose and editorial direction',
+        <>
+          <p>
+            Iventz helps people discover local events and plan participation. Its focus is on
+            student life, education, technology, culture and community activities. Members
+            contribute links, event information and comments. Contributors express their own views.
+          </p>
+          <p>
+            Iventz is independent of Johannes Kepler University Linz, event organizers and ticket
+            providers. An event listing does not imply a partnership or endorsement.
+          </p>
+          <p lang="de">Grundlegende Richtung und Zweck des Mediums</p>
+          <p lang="de">
+            Privates, nicht kommerzielles Studierendenprojekt zur Information über Veranstaltungen,
+            insbesondere aus Bildung, Technologie, Kultur und dem lokalen Gemeinschaftsleben.
+            Nutzerinnen und Nutzer können Hinweise auf Veranstaltungen und eigene Kommentare
+            veröffentlichen.
+          </p>
+        </>,
+      ),
+      section(
+        'contact',
+        'Point of contact',
+        <p>
+          Users, rights holders and authorities can contact {operator.name} directly at {email} in
+          English or German. For assistance, corrections and notices, use{' '}
+          <Link href="/contact">Contact &amp; reports</Link>. See also the {privacy}.
+        </p>,
+      ),
+    ],
+  },
+  accessibility: {
+    intro:
+      'Iventz aims to make event discovery, sharing and planning usable with a keyboard, assistive technology and small screens.',
+    sections: [
+      section(
+        'navigation',
+        'Using the site',
+        <p>
+          Press Tab to move between controls. The first focusable link skips to the main content.
+          Use Enter to follow links, Enter or Space to activate buttons, and Escape to close
+          dialogs. Event information appears in text alongside illustrations. Use the list view in
+          Calendar if the month grid is hard to navigate.
+        </p>,
+      ),
+      section(
+        'limits',
+        'Known limitations',
+        <p>
+          Some event announcements and booking services are maintained by third parties. Their
+          accessibility can vary. Text recognized from a screenshot may contain errors. You can type
+          the event details yourself. The site has not undergone a complete independent
+          accessibility audit.
+        </p>,
+      ),
+      section(
+        'feedback',
+        'Tell us about a barrier',
+        <p>
+          Send <Link href="/contact?topic=accessibility">accessibility feedback</Link> or write to{' '}
+          {email}. Describe the page, what you were trying to do and what would help. Device and
+          assistive technology details are optional.
+        </p>,
+      ),
+    ],
+  },
+  contact: {
+    intro:
+      'Contact the person who operates Iventz. You can write in English or German without an account. Email us directly or prepare a message below.',
+    sections: [
+      section(
+        'notices',
+        'Reports and notices',
+        <>
+          <p>
+            For possible illegal content, provide the precise URL, the reason it may be unlawful and
+            any information needed to locate it. Include your name and email and confirm that the
+            information is accurate and complete to the best of your knowledge. You may omit name
+            and contact details for notices involving suspected child sexual abuse or exploitation.
+            Never send copies of such material.
+          </p>
+          <p>
+            If you provide a reply address, we will acknowledge receipt of a notice and communicate
+            the outcome and review options without undue delay. If you disagree, select “Appeal a
+            decision” and explain why you want a human review.
+          </p>
+        </>,
+      ),
+      section(
+        'help',
+        'Data requests and security',
+        <p>
+          Select “Privacy or data rights” for access, correction, objection or removal. For a
+          security concern, describe the issue in general terms. Never send passwords, sign-in
+          links, codes or API keys. The project inbox is monitored by {operator.name}. It is not an
+          emergency service.
+        </p>,
+      ),
+    ],
+  },
+}

@@ -1,0 +1,274 @@
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, ImagePlus, LoaderCircle } from 'lucide-react'
+import { clock, dayKey, type ImportFields, type Submission } from '@/lib/model'
+import type { Worker } from 'tesseract.js'
+
+export function PostInput({
+  value,
+  setValue,
+}: {
+  value: string
+  setValue: (text: string) => void
+}) {
+  const fileInput = useRef<HTMLInputElement>(null)
+  const job = useRef<{ worker?: Worker } | null>(null)
+  const [progress, report] = useState('')
+  const [error, warn] = useState('')
+  useEffect(
+    () => () => {
+      void job.current?.worker?.terminate()
+      job.current = null
+    },
+    [],
+  )
+
+  async function read(file: File) {
+    if (job.current) return
+    warn('')
+    if (
+      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+      file.size > 6 * 1024 * 1024
+    ) {
+      warn('Choose a PNG, JPEG or WebP image up to 6 MB.')
+      return
+    }
+    const task: { worker?: Worker } = {}
+    job.current = task
+    report('Reading screenshot…')
+    try {
+      const image = await createImageBitmap(file)
+      const pixels = image.width * image.height
+      image.close()
+      if (pixels > 16000000) throw Error('Image size')
+      const { createWorker, OEM } = await import('tesseract.js')
+      if (job.current !== task) return
+      const base = location.origin + '/ocr'
+      task.worker = await createWorker(['eng', 'deu'], OEM.LSTM_ONLY, {
+        workerPath: base + '/worker.min.js',
+        corePath: base,
+        langPath: base,
+        workerBlobURL: false,
+        cacheMethod: 'none',
+        logger: ({ status, progress }) => {
+          if (status === 'recognizing text' && job.current === task)
+            report('Reading screenshot · ' + Math.round(progress * 100) + '%')
+        },
+        errorHandler: () => warn('Couldn’t read the image. Paste the announcement text instead.'),
+      })
+      if (job.current !== task) return
+      const { data } = await task.worker.recognize(file)
+      if (!data.text.trim()) throw Error('Empty')
+      if (job.current !== task) return
+      const combined = [value.trim(), data.text.trim()].filter(Boolean).join('\n')
+      setValue(combined.slice(0, 8000))
+      if (combined.length > 8000)
+        warn('Only the first 8,000 characters fit. Check the details before continuing.')
+    } catch {
+      warn('Couldn’t read the image. Try a smaller crop or paste the announcement text.')
+    } finally {
+      if (job.current === task) {
+        job.current = null
+        report('')
+      }
+      await task.worker?.terminate()
+    }
+  }
+
+  return (
+    <div className="stack post-input">
+      <label>
+        Announcement text
+        <textarea
+          rows={5}
+          placeholder={'AI Meetup\n15 January 2027, 18:00\nVenue: JKU, Linz'}
+          value={value}
+          readOnly={!!progress}
+          maxLength={8000}
+          required
+          onChange={(e) => setValue(e.target.value)}
+          onPaste={(e) => {
+            const image = e.clipboardData.files[0]
+            if (image) {
+              e.preventDefault()
+              void read(image)
+            }
+          }}
+        />
+      </label>
+      <input
+        hidden
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        ref={fileInput}
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          e.target.value = ''
+          if (file) void read(file)
+        }}
+      />
+      <button
+        className="secondary"
+        type="button"
+        disabled={!!progress}
+        onClick={() => fileInput.current?.click()}
+      >
+        {progress ? (
+          <>
+            <LoaderCircle className="animate-spin" />
+            <span role="status">{progress}</span>
+          </>
+        ) : (
+          <>
+            <ImagePlus />
+            Read screenshot
+          </>
+        )}
+      </button>
+      {error && <p role="alert">{error}</p>}
+      <p className="helper">
+        Screenshots stay on your device. Check the English or German text and remove private details
+        before sending.
+      </p>
+      <label className="flex !flex-row items-start gap-2">
+        <input type="checkbox" name="allowAI" className="shrink-0" />
+        Use Z.ai or OpenAI to help read this text (optional)
+      </label>
+      <p className="helper legal-copy">
+        Leave this off to keep pasted text out of external AI services.{' '}
+        <a href="/privacy#imports" target="_blank" rel="noopener">
+          How Iventz processes announcements
+        </a>
+      </p>
+    </div>
+  )
+}
+
+function local(value?: string | null) {
+  return value ? dayKey(value) + 'T' + clock(value) : ''
+}
+
+export function DetailForm({
+  item,
+  save,
+  cancel,
+}: {
+  item: Submission
+  save: (fields: ImportFields) => void
+  cancel: () => void
+}) {
+  const draft = item.draft
+  const slot = draft?.slots[0]
+  const fields =
+    item.fields ??
+    (draft
+      ? {
+          ...draft,
+          start: local(slot?.start),
+          end: local(slot?.end),
+          due: local(slot?.due),
+          kind: slot?.kind,
+          due_label: slot?.due_label,
+        }
+      : undefined)
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const form = new FormData(e.currentTarget)
+        const val = (key: string) => String(form.get(key) ?? '').trim()
+        save({
+          title: val('title'),
+          venue: val('venue'),
+          city: val('city'),
+          start: val('start'),
+          end: val('end'),
+          ...(val('due')
+            ? {
+                due: val('due'),
+                kind:
+                  val('kind') === 'application'
+                    ? ('application' as const)
+                    : ('registration' as const),
+                due_label: val('due_label'),
+              }
+            : {}),
+          organizer: val('organizer'),
+          price: val('price') ? Number(val('price')) : null,
+        })
+      }}
+    >
+      <p className="helper">
+        Check the public announcement. Enter times in Vienna time, including for events outside
+        Austria.
+      </p>
+      <label>
+        Event title
+        <input name="title" required minLength={3} maxLength={200} defaultValue={fields?.title} />
+      </label>
+      <label>
+        Starts
+        <input name="start" type="datetime-local" required defaultValue={fields?.start} />
+      </label>
+      <label>
+        Ends (optional)
+        <input name="end" type="datetime-local" defaultValue={fields?.end} />
+      </label>
+      <label>
+        Venue
+        <input name="venue" required maxLength={180} defaultValue={fields?.venue} />
+      </label>
+      <label>
+        City
+        <input name="city" required maxLength={90} defaultValue={fields?.city} />
+      </label>
+      <label>
+        Organizer (optional)
+        <input name="organizer" maxLength={140} defaultValue={fields?.organizer} />
+      </label>
+      <label>
+        Price in euros (optional)
+        <input
+          name="price"
+          type="number"
+          min="0"
+          max="99999"
+          step="0.01"
+          defaultValue={fields?.price ?? ''}
+          placeholder="Use 0 for free entry"
+        />
+      </label>
+      <details open={!!fields?.due}>
+        <summary className="cursor-pointer font-semibold">Deadline (optional)</summary>
+        <div className="stack mt-3">
+          <label>
+            Deadline type
+            <select name="kind" defaultValue={fields?.kind ?? 'registration'}>
+              <option value="registration">Registration</option>
+              <option value="application">Application</option>
+            </select>
+          </label>
+          <label>
+            Closes at
+            <input type="datetime-local" name="due" defaultValue={fields?.due} />
+          </label>
+          <label>
+            What closes? (optional)
+            <input
+              name="due_label"
+              maxLength={60}
+              defaultValue={fields?.due_label}
+              placeholder="e.g. Partner pass"
+            />
+          </label>
+        </div>
+      </details>
+      <button className="primary">
+        Preview event <ArrowRight />
+      </button>
+      <button type="button" className="link" onClick={cancel}>
+        Go back
+      </button>
+    </form>
+  )
+}

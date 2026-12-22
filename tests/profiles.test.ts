@@ -1,3 +1,4 @@
+import { storageSchema } from './storage-schema'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -12,6 +13,7 @@ test('backfill, author changes, duplicate submissions and private data on public
   const other = '00000000-0000-4000-8000-000000000004'
   const rows = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows
   await db.exec(`create role anon; create role authenticated;
+    ${storageSchema}
     create schema auth; create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select current_setting('test.uid', true)::uuid $$;
     grant usage on schema auth to anon,authenticated;
@@ -39,6 +41,20 @@ test('backfill, author changes, duplicate submissions and private data on public
   )
   const key = (await rows('select public_id from profiles'))[0].public_id
   assert.notEqual(key, alice)
+  const file = (id: string) => `'${key}/avatar-${id}.jpg'`
+  const upload = (name: string) =>
+    db.exec(`insert into storage.objects values ('profile-media',${name})`)
+  await assert.rejects(upload(`'${key}/avatar-bad.svg'`))
+  await assert.rejects(upload(`'${alice}/avatar-${event}.jpg'`))
+  await upload(file(event))
+  await db.exec(`update profiles set avatar_id='${event}'`)
+  await db.exec('delete from storage.objects')
+  assert.equal((await rows('select name from storage.objects')).length, 1)
+  await upload(file(other))
+  await db.exec(`update profiles set avatar_id='${other}';delete from storage.objects`)
+  assert.deepEqual(await rows('select name from storage.objects'), [
+    { name: key + '/avatar-' + other + '.jpg' },
+  ])
   await assert.rejects(db.exec('update profiles set public_id=gen_random_uuid()'))
   await db.exec(`insert into public.profiles(user_id,alias,bio,city,interests) values ('${alice}','Renamed','AI student','Linz','{Sports}')
    on conflict (user_id) do update set user_id=excluded.user_id,alias=excluded.alias,bio=excluded.bio,city=excluded.city,interests=excluded.interests;
@@ -46,9 +62,21 @@ test('backfill, author changes, duplicate submissions and private data on public
    update profiles set alias='Carla';`)
   assert.deepEqual(await byline(), [{ author: 'Carla' }, { author: 'Ada' }])
   await db.exec(`set test.uid='${bob}'`)
+  await assert.rejects(upload(file(event)))
+  await db.exec('delete from storage.objects')
+  assert.deepEqual(await rows('select name from storage.objects'), [])
   assert.deepEqual(await rows(`select * from profiles where public_id='${key}'`), [])
   await assert.rejects(db.exec(`select iventz_private.credit_event('${event}')`))
   await db.exec('set role anon')
+  await assert.rejects(upload(file(event)))
+  const images = () => rows(`select * from author_media(array['${key}'::uuid])`)
+  assert.deepEqual(await images(), [{ public_id: key, avatar_id: other, cover_id: null }])
+  assert.deepEqual(
+    await rows(
+      `select comments->0->>'avatar_path' as photo from activity(array['${event}'::uuid])`,
+    ),
+    [{ photo: key + '/avatar-' + other + '.jpg' }],
+  )
   await assert.rejects(rows('select * from profiles'))
   const card = () => rows(`select * from author_card('${key}')`)
   assert.deepEqual(await card(), [
@@ -61,6 +89,7 @@ test('backfill, author changes, duplicate submissions and private data on public
   )
   await db.exec(`reset role; update events set visible=false where id='${event}'; set role anon;`)
   assert.deepEqual(await card(), [])
+  assert.deepEqual(await images(), [])
   await db.exec(`reset role; delete from auth.users where id='${alice}';`)
   assert.deepEqual(await byline(), [{ author: 'Community member' }, { author: 'Ada' }])
 })

@@ -1,8 +1,9 @@
 import type { Database } from './database'
+import { photoSrc, profileColumns, type PhotoCard } from './profile-media'
 
 // Use the current user's normal row-level permissions. Never serialize an Auth session.
 const columns = {
-  profiles: 'public_id,alias,bio,city,interests',
+  profiles: profileColumns,
   reactions: 'occurrence_id,kind',
   comments: 'id,event_id,body,created',
   submissions: 'id,url,note,submitted,status,event_id,reason,draft,checked_at,candidates',
@@ -35,10 +36,12 @@ export async function accountExport(db: Database) {
     data: { session },
   } = await db.auth.getSession()
   if (session?.user.id !== user.id) throw Error('Account changed during export.')
+  const card = profiles[0] as PhotoCard | undefined
   return {
     exported_at: new Date().toISOString(),
     account: { id: user.id, email: user.email, created_at: user.created_at },
     profile: profiles[0] ?? null,
+    photos: card ? { avatar: photoSrc(card, 'avatar'), cover: photoSrc(card, 'cover') } : {},
     reactions,
     comments,
     submissions,

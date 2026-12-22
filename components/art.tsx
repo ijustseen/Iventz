@@ -1,3 +1,6 @@
+import Image from 'next/image'
+import { useState } from 'react'
+
 const names = ['Mira Novak', 'Sam Berger', 'Lena Kim', 'Tom Weber', 'Lea Wolf', 'Felix Mayer']
 const palettes = [
   ['#512e30', '#f6b094', '#6046d9', '#ffc799'],
@@ -7,14 +10,45 @@ const palettes = [
   ['#995032', '#badfe9', '#753753', '#ffe1b8'],
   ['#312641', '#f5c3cd', '#ca4c2d', '#dc9964'],
 ]
-export function Avatar({ name }: { name: string }) {
-  const i = names.indexOf(name)
-  if (i < 0)
+export function Avatar({ name, src }: { name: string; src?: string }) {
+  const [failed, setFailed] = useState<string>()
+  if (src && src !== failed)
     return (
       <span className="avatar" aria-hidden>
-        {name.charAt(0).toUpperCase()}
+        <Image
+          unoptimized
+          width={320}
+          height={320}
+          alt=""
+          src={src}
+          onError={() => setFailed(src)}
+        />
       </span>
     )
+  const i = names.indexOf(name)
+  if (i < 0) {
+    const parts = name.trim().split(/\s+/)
+    const letters = [parts[0], ...(parts.length > 1 ? [parts[parts.length - 1]] : [])]
+      .map((p) => Array.from(p)[0])
+      .join('')
+      .toUpperCase()
+    const hue = [220, 164, 262, 340, 23, 192][
+      Array.from(name).reduce((h, c) => h + c.codePointAt(0)!, 0) % 6
+    ]
+    return (
+      <span
+        className="avatar"
+        aria-hidden
+        style={{
+          background:
+            'linear-gradient(140deg, hsl(' + hue + ' 84% 92%), hsl(' + (hue + 18) + ' 90% 82%))',
+          color: 'hsl(' + hue + ' 72% 27%)',
+        }}
+      >
+        {letters || '?'}
+      </span>
+    )
+  }
   const [hair, bg, shirt, skin] = palettes[i]
   return (
     <span className="avatar" aria-hidden>

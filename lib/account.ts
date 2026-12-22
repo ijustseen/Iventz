@@ -1,6 +1,15 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { connected, browserDatabase } from './database'
+import {
+  demoPhotos,
+  photoSrc,
+  photoUrl,
+  profileColumns,
+  saveProfile,
+  type PhotoCard,
+  type Edits,
+} from './profile-media'
 import type {
   Listing,
   Reply,
@@ -20,6 +29,7 @@ type State = {
   profile: Profile
   discussions: Discussions
   likes: Likes
+  media: Record<string, PhotoCard>
 }
 const localKey = 'iventz.preview.1'
 const empty: Profile = {
@@ -30,7 +40,7 @@ const empty: Profile = {
   flags: {},
   submissions: [],
 }
-const initial: State = { id: null, profile: empty, discussions: {}, likes: {} }
+const initial: State = { id: null, profile: empty, discussions: {}, likes: {}, media: {} }
 class ImportError extends Error {}
 
 export function useAccount(events: Listing[], activity: Record<string, Activity>) {
@@ -54,7 +64,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
           const stored = localStorage.getItem(localKey)
           if (stored) {
             const data = JSON.parse(stored)
-            setAccount({ ...data, profile: { ...empty, ...data.profile } })
+            setAccount({ ...initial, ...data, profile: { ...empty, ...data.profile } })
           }
         } catch {
           setError('Browser storage is unavailable. Changes may not persist.')
@@ -68,17 +78,21 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
     async function load(uid: string | null, seq: number, email?: string) {
       if (!db || disposed || version.current !== seq) return
       try {
-        const next: State = { id: uid, email, profile: empty, discussions: {}, likes: {} }
+        const next: State = {
+          id: uid,
+          email,
+          profile: empty,
+          discussions: {},
+          likes: {},
+          media: {},
+        }
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
-        const [social, p, r, s] = await Promise.all([
+        const authors = [
+          ...new Set(events.flatMap((event) => (event.author_key ? [event.author_key] : []))),
+        ]
+        const [social, p, r, s, images] = await Promise.all([
           db.rpc('activity', { ids: events.map((e) => e.id) }).abortSignal(signal),
-          uid
-            ? db
-                .from('profiles')
-                .select('public_id,alias,bio,city,interests')
-                .abortSignal(signal)
-                .maybeSingle()
-            : null,
+          uid ? db.from('profiles').select(profileColumns).abortSignal(signal).maybeSingle() : null,
           uid ? db.from('reactions').select('occurrence_id,kind').abortSignal(signal) : null,
           uid
             ? db
@@ -87,8 +101,10 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
                 .order('submitted', { ascending: false })
                 .abortSignal(signal)
             : null,
+          authors.length ? db.rpc('author_media', { members: authors }).abortSignal(signal) : null,
         ])
         if (social.error) throw social.error
+        for (const item of images?.data ?? []) next.media[item.public_id] = item
         for (const row of social.data) {
           next.discussions[row.event_id] = row.comments
           Object.assign(next.likes, row.counts)
@@ -162,7 +178,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
       const data: State = saved
         ? JSON.parse(saved)
         : { ...initial, profile: { ...empty, alias: 'Alex' } }
-      commit({ ...data, id: 'demo', profile: { ...empty, ...data.profile } })
+      commit({ ...initial, ...data, id: 'demo', profile: { ...empty, ...data.profile } })
       return true
     } catch {
       setError('Allow browser storage to use the demo account.')
@@ -183,21 +199,33 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
     })
     return signedOut || completed
   }
-  const setProfile = (alias: string, interests: string[], bio: string, city: string) =>
+  const setProfile = (
+    alias: string,
+    interests: string[],
+    bio: string,
+    city: string,
+    edits: Edits = {},
+  ) =>
     run(async () => {
       if (!id) throw Error()
       const changes = { alias, interests, bio, city }
       if (db) {
-        const { error, data } = await db
-          .from('profiles')
-          .upsert({ user_id: id, ...changes })
-          .select('public_id,alias,bio,city,interests')
-          .single()
-        if (error || !data) throw error
+        const data = await saveProfile(db, id, changes, edits)
         setRenamed((names) => ({ ...names, [data.public_id]: data.alias }))
-        return { ...account, profile: { ...profile, ...data } }
+        return {
+          ...account,
+          profile: { ...profile, ...data },
+          media: {
+            ...account.media,
+            [data.public_id]: {
+              public_id: data.public_id,
+              avatar_id: data.avatar_id,
+              cover_id: data.cover_id,
+            },
+          },
+        }
       }
-      return { ...account, profile: { ...profile, ...changes } }
+      return { ...account, profile: { ...profile, ...changes, ...demoPhotos(edits) } }
     })
   const react = (slot: string, kind: Mark) =>
     run(async () => {
@@ -309,7 +337,9 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
     return [
       ...(activity[event]?.comments ?? []),
       ...(account.discussions[event] ?? []).map((reply) =>
-        reply.mine ? { ...reply, mine: !!id, author: profile.alias } : reply,
+        reply.mine
+          ? { ...reply, mine: !!id, author: profile.alias, avatarSrc: photoSrc(profile, 'avatar') }
+          : { ...reply, avatarSrc: photoUrl(reply.avatar_path) },
       ),
     ]
   }
@@ -333,6 +363,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
     logged: !!id,
     email: account.email,
     profile: id ? profile : empty,
+    media: account.media,
     author: (event: Listing) => {
       const key = event.author_key
       if (!key) return event.author

@@ -29,6 +29,9 @@ import { submissionStatus } from './submission'
 import { FeedSkeleton } from './skeletons'
 import { AccountPrivacy } from './account-privacy'
 import { reportPath } from '@/lib/contact'
+import { photoSrc } from '@/lib/profile-media'
+import { Banner } from './profile-media'
+import { ProfileBadges } from './badges'
 
 type Props = {
   events: Listing[]
@@ -41,35 +44,6 @@ type Props = {
   calendar: () => void
   explore: () => void
   logout: () => void
-}
-
-function Landscape() {
-  return (
-    <svg
-      className="profile-banner"
-      aria-hidden="true"
-      viewBox="0 0 760 124"
-      preserveAspectRatio="xMidYMid slice"
-    >
-      <rect width="760" height="124" fill="#cbdafa" />
-      <circle cx="554" cy="65" r="43" fill="#ff9165" />
-      <path d="M0 87 Q120 0 213 43 T410 78 Q469 46 547 81 T760 14 V124 H0Z" fill="#9daffa" />
-      <path d="M0 26 Q76 32 170 83 T342 90 Q413 54 521 91 T760 45 V124 H0Z" fill="#6078e8" />
-      <path d="M0 52 Q91 49 191 102 T422 106 Q535 97 654 67 T760 65 V124 H0Z" fill="#334ad2" />
-      <path d="M372 124 Q486 70 589 105 T760 66 V124Z" fill="#1c329d" />
-      <g stroke="#f5f5ff" fill="none" opacity=".42" strokeWidth=".85">
-        {Array.from({ length: 18 }, (_, i) => (
-          <path
-            key={i}
-            d={`M-10 ${4 * i + 6} C78 ${4 * i + 6} 160 ${169 + i * 1.5} 338 ${77 + 4 * i} S542 ${214 + i * 3} 795 ${4 * i - 6}`}
-          />
-        ))}
-      </g>
-      <g stroke="#243b9d" strokeWidth="1.9" strokeLinecap="round" fill="none">
-        <path d="M417 38q7-3 13 3q4-8 11-8M451 23q4-1 8 2q2-5 7-5M465 40q4-1 7 2q2-5 7-5" />
-      </g>
-    </svg>
-  )
 }
 
 function Header({
@@ -107,10 +81,10 @@ function Header({
   }
   return (
     <header className="profile-header panel">
-      <Landscape />
+      <Banner src={photoSrc(card, 'cover')} />
       <div className="profile-about">
         <div className="profile-portrait">
-          <Avatar name={card.alias} />
+          <Avatar name={card.alias} src={photoSrc(card, 'avatar')} />
           <div className="profile-tools">
             {card.public_id && posts.length > 0 && (
               <button
@@ -140,6 +114,7 @@ function Header({
           </label>
         )}
         <h1>{card.alias}</h1>
+        <ProfileBadges posts={posts} likes={count} owner={!!edit} />
         {card.bio && <p>{card.bio}</p>}
         <div className="profile-stats">
           {card.city && (
@@ -328,7 +303,7 @@ function PublicProfile({
       })
     return () => controller.abort()
   }, [db, member, own])
-  const author = own ? profile : card
+  const author = own ? profile : card && { ...card, ...actions.account.media?.[member] }
   if (author === undefined) return <ProfileSkeleton />
   if (!author)
     return (

@@ -3,6 +3,8 @@ import { ArrowRight, MailCheck, X } from 'lucide-react'
 import { connected } from '@/lib/database'
 import { beginSignIn, signInError } from '@/lib/auth'
 import type { Account } from '@/lib/account'
+import { PhotoEditor, PhotoCropper, type Selection } from './profile-media'
+import type { Edits } from '@/lib/profile-media'
 
 type Props = { account: Account; close: () => void }
 export function Modal({
@@ -181,19 +183,39 @@ export function ProfileDialog({
   const [city, setCity] = useState(profile.city)
   const [bio, setBio] = useState(profile.bio)
   const [interests, set] = useState(profile.interests)
+  const [edits, setEdits] = useState<Edits>({})
+  const [selection, pick] = useState<Selection>()
+  if (selection)
+    return (
+      <Modal
+        key="crop"
+        title={selection.kind === 'avatar' ? 'Adjust profile photo' : 'Adjust cover'}
+        close={() => pick(undefined)}
+      >
+        <PhotoCropper
+          selection={selection}
+          apply={(value) => {
+            setEdits({ ...edits, [selection.kind]: value })
+            pick(undefined)
+          }}
+          cancel={() => pick(undefined)}
+        />
+      </Modal>
+    )
   return (
-    <Modal title="Edit profile" close={close}>
+    <Modal key="edit" title="Edit profile" close={close}>
       <form
         className="stack"
         onSubmit={async (e) => {
           e.preventDefault()
           if (
             name.trim() &&
-            (await account.setProfile(name.trim(), interests, bio.trim(), city.trim()))
+            (await account.setProfile(name.trim(), interests, bio.trim(), city.trim(), edits))
           )
             saved()
         }}
       >
+        <PhotoEditor name={name} profile={profile} edits={edits} change={setEdits} pick={pick} />
         <label>
           Public name
           <input value={name} onChange={(e) => rename(e.target.value)} maxLength={40} required />
@@ -218,7 +240,7 @@ export function ProfileDialog({
           />
         </label>
         <p className="helper">
-          Your name, city and bio are public. Changing your name updates all your posts and
+          Your name, city and bio are public. Name and photo changes apply to previous posts and
           comments.
         </p>
         <div>

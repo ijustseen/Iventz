@@ -185,9 +185,9 @@ export const policies: Record<PageName, Document> = {
             </li>
             <li>
               <strong>Account and personal tools.</strong> We use your email, account identifier,
-              session and sign-in information to authenticate you. Your profile, interests, saves,
-              likes and plans provide features you request under Article 6(1)(b). An account is
-              optional, but we need a sign-in method for those features.
+              session and sign-in information to authenticate you. Your profile, optional photos,
+              interests, saves, likes and plans provide features you request under Article 6(1)(b).
+              An account is optional, but we need a sign-in method for those features.
             </li>
             <li>
               <strong>Google sign-in.</strong> If you choose Google, Supabase receives an account
@@ -225,8 +225,16 @@ export const policies: Record<PageName, Document> = {
           <p>
             <strong>Public.</strong> When you share an event, anyone can see your chosen name, a
             public profile link, any city or bio you add, your note, the listing and its sources.
-            Comments, their author names, timestamps and aggregate like counts are public. Public
-            pages may be indexed or copied by others.
+            Comments, their author names, timestamps and aggregate like counts are public. Earned
+            badges reflect visible posts and the likes they receive. Public pages may be indexed or
+            copied by others.
+          </p>
+          <p>
+            <strong>Profile photos and covers.</strong> When you save a photo, the editor sends a
+            cropped JPEG to public Supabase Storage. Anyone with its link can view it, even before
+            your first post. Your avatar also appears on existing posts and comments. Only upload
+            images you have the right to share. We do not automatically publish your Google account
+            photo.
           </p>
           <p>
             <strong>Private.</strong> Other members cannot browse your account email, interests,
@@ -322,9 +330,11 @@ export const policies: Record<PageName, Document> = {
         <>
           <ul>
             <li>
-              Profile details and interests remain until changed or the account is removed.
-              Reactions and plans remain until you undo them, the event is removed or the account is
-              deleted.
+              Profile details and interests remain until changed or the account is removed. You can
+              remove or replace either photo in Edit profile. We request removal of the old file
+              after saving. Cached copies may remain temporarily and failed cleanups can require
+              manual removal. Reactions and plans remain until you undo them, the event is removed
+              or the account is deleted.
             </li>
             <li>
               Submission history, including drafts and source links, is kept to support review,

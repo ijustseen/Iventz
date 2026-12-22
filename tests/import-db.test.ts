@@ -1,3 +1,4 @@
+import { storageSchema } from './storage-schema'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -10,6 +11,7 @@ test('link imports require a server and user, preserve the sharer and recheck du
   const a = '00000000-0000-4000-8000-000000000001',
     b = '00000000-0000-4000-8000-000000000002'
   await db.exec(`create role anon; create role authenticated;
+    ${storageSchema}
     create schema auth; create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select current_setting('test.uid', true)::uuid $$;
     grant usage on schema auth to anon,authenticated;

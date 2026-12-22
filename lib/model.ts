@@ -36,7 +36,15 @@ export type Slot = z.infer<typeof slotSchema>
 export type Choice = { event: Listing; slot: Slot }
 export type Mark = 'like' | 'save' | 'going'
 export type Flags = Record<string, Partial<Record<Mark, boolean>>>
-export type Reply = { id: string; author: string; body: string; created: string; mine: boolean }
+export type Reply = {
+  id: string
+  author: string
+  body: string
+  created: string
+  mine: boolean
+  avatar_path?: string | null
+  avatarSrc?: string
+}
 export type Activity = { likes: number; comments: Reply[] }
 export const topics = [
   'AI',
@@ -100,6 +108,8 @@ export type Submission = {
 }
 export type AuthorCard = {
   public_id?: string
+  avatar_id?: string | null
+  cover_id?: string | null
   alias: string
   bio: string
   city: string

@@ -8,6 +8,7 @@ import { useAccount } from '@/lib/account'
 import { rememberFeed } from '@/lib/preferences'
 import { siteTitle } from '@/lib/site'
 import { postPreview } from '@/lib/share'
+import { photoSrc } from '@/lib/profile-media'
 import {
   dayKey,
   emptyFilters,
@@ -246,7 +247,11 @@ export default function Iventz({ events, activity, now, initialLatest = false }:
               }
               onClick={() => (logged ? tab('profile') : show('login'))}
             >
-              {logged ? <Avatar name={profile.alias} /> : 'Sign in'}
+              {logged ? (
+                <Avatar name={profile.alias} src={photoSrc(profile, 'avatar')} />
+              ) : (
+                'Sign in'
+              )}
             </button>
           )}
         </div>

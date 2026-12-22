@@ -19,6 +19,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           Skip to content
         </a>
         {children}
+        <CookieControls />
         <footer className="site-footer">
           <div className="site-footer-links">
             {policyLinks.map(([path, label]) => (
@@ -33,7 +34,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             {!connected && ' · Local preview. Sample events are fictional.'}
           </p>
         </footer>
-        <CookieControls />
       </body>
     </html>
   )

@@ -18,6 +18,7 @@ import { ReactionsSkeleton } from './skeletons'
 import { EventSources } from './event-sources'
 import { SharePost } from './share-post'
 import { reportPath } from '@/lib/contact'
+import { photoSrc } from '@/lib/profile-media'
 
 export type Actions = {
   account: Account
@@ -184,7 +185,7 @@ function Thread({
     <section className="thread" aria-label="Comments">
       {(expanded ? replies : replies.slice(0, 1)).map((c) => (
         <div key={c.id} id={'comment-' + c.id} className="reply">
-          <Avatar name={c.author} />
+          <Avatar name={c.author} src={c.avatarSrc} />
           <p>
             <b>{c.author}</b>{' '}
             {event.origin === 'demo' && c.author === event.author && (
@@ -230,7 +231,7 @@ function Thread({
               if (body.trim() && (await account.comment(event.id, body.trim()))) write('')
             }}
           >
-            <Avatar name={account.profile.alias} />
+            <Avatar name={account.profile.alias} src={photoSrc(account.profile, 'avatar')} />
             <div className="flex flex-1 items-center min-w-0">
               <input
                 maxLength={400}
@@ -270,6 +271,11 @@ export function Post({
   const { event, slot } = choice
   const { open, now } = actions
   const name = actions.account.author(event)
+  const person =
+    event.author_key &&
+    (actions.account.profile.public_id === event.author_key
+      ? actions.account.profile
+      : actions.account.media?.[event.author_key])
   const [expanded, setExpanded] = useState(detail)
   const toggle = () => {
     if (detail) document.getElementById('discussion')?.scrollIntoView({ block: 'center' })
@@ -290,7 +296,7 @@ export function Post({
             aria-label={'View profile of ' + name}
             onClick={() => actions.viewAuthor(event.author_key!)}
           >
-            <Avatar name={name} />
+            <Avatar name={name} src={person ? photoSrc(person, 'avatar') : undefined} />
           </button>
         ) : (
           <Avatar name={name} />

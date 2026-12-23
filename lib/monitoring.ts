@@ -20,7 +20,8 @@ export function safeUrl(value: string) {
 }
 
 export function scrubBreadcrumb(crumb: Breadcrumb): Breadcrumb | null {
-  if (crumb.category === 'console') return null
+  // Click and input trails quote accessibility labels, which can name private plans.
+  if (crumb.category === 'console' || crumb.category?.startsWith('ui.')) return null
   const data = crumb.data && { ...crumb.data }
   if (data)
     for (const key of ['url', 'from', 'to'])

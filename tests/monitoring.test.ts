@@ -80,6 +80,7 @@ test('an event loses the user, cookies, body, headers, query and console output'
     exception: { values: [{ type: 'Error', value: 'No profile for mira@example.com' }] },
     breadcrumbs: [
       { category: 'console', message: 'mira@example.com' },
+      { category: 'ui.click', message: 'button[aria-label="24 December, private dinner, going"]' },
       { category: 'fetch', data: { url: 'https://x.supabase.co/rest/v1/profiles?id=eq.42' } },
       { category: 'navigation', data: { from: '/?q=secret', to: '/?view=calendar&day=1' } },
     ],
@@ -104,9 +105,7 @@ test('an event loses the user, cookies, body, headers, query and console output'
   assert.equal(event.breadcrumbs?.length, 2)
   assert.equal(event.breadcrumbs?.[1].data?.to, '/?view=calendar')
   assert.equal(
-    scrubBreadcrumb({ category: 'ui.click', message: 'button.primary' })?.message,
-    'button.primary',
-  )
+  assert.equal(scrubBreadcrumb({ category: 'http', message: 'GET' })?.message, 'GET')
 })
 
 test('statistics need a separate, current and revocable permission', () => {

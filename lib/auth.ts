@@ -8,7 +8,7 @@ export function returnPath(search: string) {
   if (search.startsWith('/events/')) {
     try {
       const path = decodeURIComponent(search.split(/[?#]/)[0])
-      if (/^\/events\/(?:in\/[\p{L}\p{N}-]{1,80}|[\p{L}\p{N}-]{1,80}-[0-9a-f-]{36})$/u.test(path))
+      if (/^\/events\/(?:(?:topic\/[\p{L}\p{N}-]{1,80}\/)?in\/[\p{L}\p{N}-]{1,80}|topic\/[\p{L}\p{N}-]{1,80}|[\p{L}\p{N}-]{1,80}-[0-9a-f-]{36})$/u.test(path))
         return encodeURI(path)
     } catch {
       return '/'

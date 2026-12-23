@@ -1,7 +1,7 @@
 import { active, type Choice, type Listing } from './model'
 
 // Keep the public URL independent of the current account, filters and calendar.
-function slug(value: string) {
+export function slug(value: string) {
   return Array.from(
     value
       .toLowerCase()
@@ -49,12 +49,22 @@ export function eventCities(events: Listing[], now: number) {
 
 export const cityTitle = (city: string) => `Upcoming events in ${city} · Iventz`
 
+const remote = /^(online|virtual|remote|webinar|livestream|live stream)$/i
+const unknown = /^(tba|tbd|unknown|to be announced)$/i
+const austria =
+  /^(linz|wels|steyr|leonding|traun|hagenberg|vienna|wien|graz|salzburg|innsbruck|klagenfurt|villach|dornbirn|bregenz|st\.? p[oö]lten|krems|eisenstadt)$/i
+
+export const eventImagePath = (choice: Choice) => eventPath(choice) + '/opengraph-image'
+
+// Follows Google's Event rich result guidelines. Unknown facts are omitted, never guessed.
 export function eventSchemaData({ event, slot }: Choice, origin: string) {
+  const venue = event.venue.trim()
+  const city = event.city.trim()
+  const online = remote.test(city) || remote.test(venue)
   if (
     event.origin !== 'community' ||
-    !event.venue.trim() ||
-    !citySlug(event.city) ||
-    /^(online|virtual|webinar|tba|tbd|unknown|to be announced)$/i.test(event.venue.trim())
+    unknown.test(venue) ||
+    (online ? !event.source : !venue || !citySlug(city))
   )
     return null
   const url = origin + eventPath({ event, slot })
@@ -65,21 +75,35 @@ export function eventSchemaData({ event, slot }: Choice, origin: string) {
     url,
     name: event.title,
     description: event.summary || undefined,
+    image: [origin + eventImagePath({ event, slot })],
     startDate: slot.start,
     endDate: slot.end || undefined,
     eventStatus:
       'https://schema.org/' + (slot.status === 'cancelled' ? 'EventCancelled' : 'EventScheduled'),
-    location: {
-      '@type': 'Place',
-      name: event.venue,
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: event.city,
-        addressCountry: /^(linz|salzburg)$/i.test(event.city.trim()) ? 'AT' : undefined,
-      },
-    },
+    eventAttendanceMode:
+      'https://schema.org/' + (online ? 'OnlineEventAttendanceMode' : 'OfflineEventAttendanceMode'),
+    location: online
+      ? { '@type': 'VirtualLocation', url: event.source }
+      : {
+          '@type': 'Place',
+          name: venue,
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: city,
+            addressCountry: austria.test(city) ? 'AT' : undefined,
+          },
+        },
     organizer: event.organizer ? { '@type': 'Organization', name: event.organizer } : undefined,
     isAccessibleForFree: event.price === null ? undefined : event.price === 0,
+    offers:
+      event.price === null
+        ? undefined
+        : {
+            '@type': 'Offer',
+            url: event.source ?? url,
+            price: event.price,
+            priceCurrency: 'EUR',
+          },
   }
 }
 

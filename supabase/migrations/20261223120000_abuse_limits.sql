@@ -5,6 +5,8 @@
 -- The definer functions are owned by the table owner and are not affected.
 alter table iventz_private.import_key enable row level security;
 alter table iventz_private.source_groups enable row level security;
+alter table iventz_private.admins enable row level security;
+alter table iventz_private.moderation_log enable row level security;
 
 -- One row for each counted action: 'run' is an import that makes the server fetch
 -- pages or call a model, 'publish' is a post shared without a moderator, 'comment'

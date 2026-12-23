@@ -10,6 +10,7 @@ import {
   type Plan,
   type Choice,
 } from '@/lib/model'
+import { CalendarExport } from './calendar-export'
 
 type Props = { items: Plan[]; today: string; open: (item: Choice) => void }
 const tag = (r: Plan) =>
@@ -181,6 +182,7 @@ export function Calendar({
     <div className={'calendar ' + (view ? (list ? 'list' : 'month') : 'auto')}>
       <div className="head">
         <h1>My calendar</h1>
+        <CalendarExport items={items} />
         <div className="chips view">
           {['Month', 'List'].map((v) => (
             <button

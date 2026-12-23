@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { CookieControls, CookieSettingsButton } from '@/components/cookie-settings'
+import { Telemetry } from '@/components/telemetry'
+import { statisticsEnabled } from '@/lib/monitoring'
 import { policyLinks, siteTitle } from '@/lib/site'
 import { connected } from '@/lib/database'
 import { description, indexable, noIndex, origin } from '@/lib/seo'
@@ -26,6 +28,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </a>
         {children}
         <CookieControls />
+        {statisticsEnabled && <Telemetry />}
         <footer className="site-footer">
           <div className="site-footer-links">
             {policyLinks.map(([path, label]) => (
@@ -35,6 +38,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             ))}
             <CookieSettingsButton />
           </div>
+          <p className="site-footer-about">
+            Iventz is a free community platform for finding and sharing public events. Browse the
+            feed without an account, check registration deadlines and keep your plans in a private
+            calendar.
+          </p>
           <p>
             © {new Date().getUTCFullYear()} Iventz · Linz, Austria · Vienna time
             {!connected && ' · Local preview. Sample events are fictional.'}

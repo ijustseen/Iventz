@@ -15,9 +15,14 @@ function send<T extends { url: string }>(event: T) {
 // Nothing is loaded from Vercel until the visitor allows anonymous statistics.
 export function Telemetry() {
   const [allowed, setAllowed] = useState(false)
+  // Loading speed describes the page load itself, so it needs a permission given before it.
+  const [fromStart, setFromStart] = useState(false)
   useEffect(() => {
     const sync = () => setAllowed(statisticsAllowed(readCookie))
-    const timer = setTimeout(sync, 0)
+    const timer = setTimeout(() => {
+      sync()
+      setFromStart(statisticsAllowed(readCookie))
+    }, 0)
     window.addEventListener(consentEvent, sync)
     return () => {
       clearTimeout(timer)
@@ -28,7 +33,7 @@ export function Telemetry() {
   return (
     <>
       <Analytics beforeSend={send} />
-      <SpeedInsights beforeSend={send} />
+      {fromStart && <SpeedInsights beforeSend={send} />}
     </>
   )
 }

@@ -23,7 +23,7 @@ import {
 import type { Source } from './linz'
 import { providerClient } from './providers'
 import { isCalendar } from './ical'
-import { isCalendarLink, loadPage } from './page'
+import { loadPage } from './page'
 
 export type Review = Analysis & { fields?: ImportFields; choices?: ImportChoice[] }
 function safeField(value: string, max: number) {
@@ -205,7 +205,7 @@ async function readSources(
     try {
       if (!publicLink(link) || assistedSource(link)) return { reason: 'needs_input' }
       const content = await read(link)
-      if (isCalendarLink(new URL(link))) return extractCalendar(content, link)
+      if (isCalendar(content)) return extractCalendar(content, link)
       const result = extractPage(content, link)
       return result.fields && result.calendar && !result.fields.start
         ? await withCalendar(result, result.calendar)

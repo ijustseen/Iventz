@@ -241,6 +241,10 @@ test('calendar links keep the same access checks as pages', async () => {
   await assert.rejects(respond('', 'https://www.meetup.com/a/events/ical/'))
   const { draft } = await run(feed, () => respond('User-agent: *\nAllow: /'))
   assert.equal(draft?.title, 'Present your Idea. Make it Stick.')
+  const download = await run('https://club.org/download?event=1', async () =>
+    fixture('jku-event.ics'),
+  )
+  assert.equal(download.draft?.slots[0].start, '2027-01-13T15:00:00Z')
   assert.equal(
     publicLink(
       'https://calendar.google.com/calendar/ical/a%40b.org/private-0123456789abcdef/basic.ics',

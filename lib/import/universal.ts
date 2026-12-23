@@ -224,6 +224,7 @@ async function readSources(
     if (!copy?.fields || (result.day && copy.day !== result.day)) return result
     const { title, venue, city, start, end } = copy.fields
     const f = result.fields
+    if (title && f.title && titleKey(title) !== titleKey(f.title)) return result
     return {
       ...result,
       day: copy.day,

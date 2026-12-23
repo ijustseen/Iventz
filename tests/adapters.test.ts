@@ -137,15 +137,20 @@ test('JKU detail pages decode entities and split the campus address', async () =
 test('JKU calendar copy fills a broken template only on the same event path', async () => {
   const broken = fixture('jku-event.html').replace(/<script[\s\S]*?<\/script>/, '')
   const calls: string[] = []
-  const read = (page: string) => async (url: string) => {
-    calls.push(url)
-    return url.endsWith('.ics') ? fixture('jku-event.ics') : page
-  }
+  const other = fixture('jku-event.ics')
+  const copy = other.replace(/SUMMARY:.*/, 'SUMMARY:6. Surgical Grand Round\\, JKU MED Fakultät')
+  const read =
+    (page: string, calendar = copy) =>
+    async (url: string) => {
+      calls.push(url)
+      return url.endsWith('.ics') ? calendar : page
+    }
   const { draft } = await run(jku, read(broken))
   assert.deepEqual(calls, [jku, jku + 'calendar.ics'])
   assert.equal(draft?.source, jku)
   assert.equal(draft?.slots[0].start, '2027-01-13T15:00:00Z')
   assert.equal(draft?.venue, 'LIT Open Innovation Center, JKU Linz')
+  assert.equal((await run(jku, read(broken, other))).draft, undefined)
   calls.length = 0
   const foreign = broken.replace(
     /href="[^"]*calendar.ics"/,

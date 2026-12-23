@@ -999,6 +999,14 @@ input[type='checkbox'] {
 .calendar .helper {
   margin: 18px 0;
 }
+.calendar .head h1 {
+  margin-right: auto;
+}
+.export-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
 dialog {
   margin: auto;
   padding: 0;

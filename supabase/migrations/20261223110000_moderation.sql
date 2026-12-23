@@ -21,7 +21,9 @@ alter table public.comments add column hidden boolean not null default false;
 
 create table public.reports (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid references auth.users on delete cascade,
+  -- Kept without the reporter when the account is deleted: an actioned report is
+  -- what lets an admin restore the content it hid.
+  user_id uuid references auth.users on delete set null,
   event_id uuid not null references public.events on delete cascade,
   comment_id uuid references public.comments on delete cascade,
   reason text not null check(reason in ('spam','incorrect','offensive','illegal','privacy','other')),
@@ -86,14 +88,16 @@ end $$;
 revoke all on function public.report_content(uuid,text,text,uuid) from public,anon,authenticated;
 grant execute on function public.report_content(uuid,text,text,uuid) to authenticated;
 
--- resolved=false lists open reports, oldest first. resolved=true lists decided ones, newest first.
+-- resolved=false lists open reports, oldest first. resolved=true lists decided ones, newest first,
+-- after the reports whose content is still hidden, so the row limit never drops a restore option.
 create function public.moderation_queue(resolved boolean default false, max_rows integer default 100)
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
   if not public.is_admin() then raise insufficient_privilege; end if;
   return coalesce((select jsonb_agg(item.body order by item.position) from (
     select row_number() over (
-        order by case when resolved then r.resolved_at end desc, r.created, r.id) as position,
+        order by resolved and r.status='actioned' and coalesce(c.hidden,not e.visible) desc,
+          case when resolved then r.resolved_at end desc, r.created, r.id) as position,
       jsonb_build_object(
         'id',r.id,'created',r.created,'status',r.status,'reason',r.reason,'details',r.details,
         'reporter',coalesce(rp.alias,'Community member'),
@@ -111,7 +115,8 @@ begin
       left join public.profiles mp on mp.user_id=r.resolved_by
       left join public.profiles cp on cp.user_id=c.user_id
     where (r.status<>'open')=coalesce(resolved,false)
-    order by case when resolved then r.resolved_at end desc, r.created, r.id
+    order by resolved and r.status='actioned' and coalesce(c.hidden,not e.visible) desc,
+          case when resolved then r.resolved_at end desc, r.created, r.id
     limit least(greatest(coalesce(max_rows,100),1),200)
   ) item),'[]'::jsonb);
 end $$;

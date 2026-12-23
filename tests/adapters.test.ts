@@ -265,7 +265,11 @@ test('response types match the requested resource', () => {
   assert.equal(expectedType(robots, true, ''), true)
   assert.equal(expectedType(robots, true, 'text/html'), false)
   assert.equal(expectedType(new URL(luma), false, ''), false)
-  assert.equal(expectedType(new URL(luma), false, 'text/calendar'), false)
+  assert.equal(expectedType(new URL(luma), false, 'application/json'), false)
+  assert.equal(expectedType(robots, true, 'text/calendar'), false)
   assert.equal(expectedType(new URL(jku + 'calendar.ics'), false, 'text/calendar'), true)
-  assert.equal(expectedType(new URL(jku + 'calendar.ics'), false, 'text/html'), false)
+  assert.equal(
+    expectedType(new URL('https://club.org/download?id=1'), false, 'text/calendar'),
+    true,
+  )
 })

@@ -774,6 +774,10 @@ a.feature:hover {
 .chips {
   margin-bottom: 18px;
 }
+.listing-intro,
+.listing-links {
+  margin: -6px 0 14px;
+}
 .chips {
   display: flex;
   align-items: center;

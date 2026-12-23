@@ -11,13 +11,22 @@ import { eventTitle } from '@/lib/share'
 import {
   cityPath,
   citySlug,
-  cityTitle,
   eventBySlug,
   eventCities,
   eventPath,
   eventSchemaData,
   jsonLd,
 } from '@/lib/discovery'
+import {
+  listingAt,
+  listingHeading,
+  listingIntro,
+  listingPath,
+  listingSchemaData,
+  listingTitle,
+  relatedListings,
+  topicListings,
+} from '@/lib/listings'
 import { photoSrc } from '@/lib/profile-media'
 import {
   dayKey,
@@ -66,10 +75,11 @@ export default function Iventz({
   const params = useSearchParams()
   const path = usePathname() ?? '/'
   const cities = useMemo(() => eventCities(events, now), [events, now])
-  const city = cities.find((name) => cityPath(name) === path)
+  const scope = useMemo(() => listingAt(events, now, path), [events, now, path])
+  const city = scope?.topic ? undefined : scope?.city
   const direct =
-    path.startsWith('/events/') && !city ? eventBySlug(events, path.split('/').pop()!) : undefined
-  const view = city ? 'search' : direct ? 'feed' : (params.get('view') ?? 'feed')
+    path.startsWith('/events/') && !scope ? eventBySlug(events, path.split('/').pop()!) : undefined
+  const view = scope ? 'search' : direct ? 'feed' : (params.get('view') ?? 'feed')
   const [modal, show] = useState<Dialog>(null)
   const [submission, setSubmission] = useState<Submission>()
   const member = params.get('member')
@@ -79,7 +89,13 @@ export default function Iventz({
   const [message, notify] = useState('')
   const today = dayKey(new Date(now))
   const choices = useMemo(() => search(events, emptyFilters, now), [events, now])
-  const currentFilters = useMemo(() => (city ? { ...filters, city } : filters), [city, filters])
+  const currentFilters = useMemo(
+    () =>
+      scope
+        ? { ...filters, city: scope.city ?? filters.city, topic: scope.topic ?? filters.topic }
+        : filters,
+    [scope, filters],
+  )
   const results = useMemo(
     () =>
       view === 'search' && currentFilters !== emptyFilters
@@ -113,21 +129,23 @@ export default function Iventz({
   const structured = !siteOrigin
     ? null
     : featured && selected
-      ? eventSchemaData({ event: featured, slot: selected }, siteOrigin)
-      : view === 'feed'
-        ? {
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: 'Iventz',
-            url: siteOrigin + '/',
-          }
-        : null
+      ? eventSchemaData({ event: featured, slot: selected }, siteOrigin, now)
+      : scope
+        ? listingSchemaData(events, scope, now, siteOrigin)
+        : view === 'feed'
+          ? {
+              '@context': 'https://schema.org',
+              '@type': 'WebSite',
+              name: 'Iventz',
+              url: siteOrigin + '/',
+            }
+          : null
   // History-based navigation doesn't rerun the server's generateMetadata.
   const pageTitle =
     featured && selected
       ? eventTitle({ event: featured, slot: selected })
-      : city
-        ? cityTitle(city)
+      : scope
+        ? listingTitle(scope)
         : view === 'search'
           ? 'Search events in Austria · Iventz'
           : siteTitle
@@ -183,7 +201,7 @@ export default function Iventz({
   }
   function open(choice: Choice) {
     const { event, slot } = choice
-    if (view === 'feed' || city) {
+    if (view === 'feed' || scope) {
       const from = city ? citySlug(city) : params.get('from')
       const suffix =
         from && cities.some((name) => citySlug(name) === from)
@@ -198,7 +216,11 @@ export default function Iventz({
     navigate('?' + q.toString(), !!featured)
   }
   function update(f: Filters) {
-    if (city && f.city !== city) navigate('?view=search')
+    if (
+      scope &&
+      ((scope.city && f.city !== scope.city) || (scope.topic && f.topic !== scope.topic))
+    )
+      navigate('?view=search')
     setFilters(f)
     limit(8)
   }
@@ -421,7 +443,9 @@ export default function Iventz({
                 set={update}
                 today={today}
                 events={events}
-                city={city}
+                heading={scope && listingHeading(scope)}
+                intro={scope && listingIntro(events, scope, now)}
+                links={scope && relatedListings(events, scope, now)}
               />
             ) : (
               <div className="feed-heading">
@@ -460,6 +484,14 @@ export default function Iventz({
                         {name}
                       </Link>
                     ))}
+                    {topicListings(events, now)
+                      .filter((item) => !item.city)
+                      .slice(0, 6)
+                      .map((item) => (
+                        <Link key={item.topic} href={listingPath(item)} prefetch={false}>
+                          {listingHeading(item)}
+                        </Link>
+                      ))}
                   </div>
                 )}
               </div>

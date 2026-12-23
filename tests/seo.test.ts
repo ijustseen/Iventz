@@ -96,7 +96,10 @@ test('discovery excludes private views, samples, cancelled and expired sessions'
     'https://schema.org/EventCancelled',
   )
   assert.equal(eventSchemaData({ event: demo[0], slot: first.slot }, origin), null)
-  assert.equal(eventSchemaData({ event: events[4], slot: events[4].slots[0] }, origin), null)
+  assert.equal(
+    eventSchemaData({ event: { ...events[4], source: null }, slot: events[4].slots[0] }, origin),
+    null,
+  )
   const all = sitemapEntries(events, now).map((x) => x.url)
   assert.ok(all.includes(origin + eventPath(first)))
   assert.ok(all.includes(origin + eventPath(second)))

@@ -1,6 +1,13 @@
 import type { Metadata, MetadataRoute } from 'next'
 import { connected } from './database'
-import { cityPath, cityTitle, eventCities, eventPath } from './discovery'
+import { cityPath, eventCities, eventPath } from './discovery'
+import {
+  listingDescription,
+  listingPath,
+  listingTitle,
+  topicListings,
+  type Scope,
+} from './listings'
 import { active, type Choice, type Listing } from './model'
 import { eventTitle, postPreview } from './share'
 import { policyLinks, siteTitle } from './site'
@@ -21,7 +28,7 @@ function metadata(path: string, title: string, description: string, publish = tr
     alternates: { canonical: url },
     robots: publish && indexable ? { index: true, follow: true } : noIndex,
     openGraph: { title, description, url, siteName: 'Iventz', type: 'website' },
-    twitter: { title, description, card: 'summary' },
+    twitter: { title, description, card: 'summary_large_image' },
   }
 }
 
@@ -32,24 +39,12 @@ export function homeMetadata(view?: string): Metadata {
   return metadata('/', siteTitle, description)
 }
 
-export function cityMetadata(city: string, events: Listing[], now: number) {
-  const names = events
-    .filter(
-      (event) => cityPath(event.city) === cityPath(city) && event.slots.some((s) => active(s, now)),
-    )
-    .map((event) => event.title)
-  return metadata(
-    cityPath(city),
-    cityTitle(city),
-    (
-      'Find events in ' +
-      city +
-      ', including ' +
-      names.slice(0, 3).join(' and ') +
-      '. See dates, venues and registration deadlines.'
-    ).slice(0, 175),
-  )
+export function listingMetadata(scope: Scope, events: Listing[], now: number) {
+  return metadata(listingPath(scope), listingTitle(scope), listingDescription(events, scope, now))
 }
+
+export const cityMetadata = (city: string, events: Listing[], now: number) =>
+  listingMetadata({ city }, events, now)
 
 export function eventMetadata(choice: Choice, now: number) {
   const { event, slot } = choice
@@ -72,6 +67,7 @@ export function sitemapEntries(events: Listing[], now: number): MetadataRoute.Si
   const paths = [
     '/',
     ...eventCities(posts, now).map(cityPath),
+    ...topicListings(posts, now).map(listingPath),
     ...posts.flatMap((event) =>
       event.slots.filter((slot) => active(slot, now)).map((slot) => eventPath({ event, slot })),
     ),

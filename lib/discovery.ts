@@ -57,7 +57,7 @@ const austria =
 export const eventImagePath = (choice: Choice) => eventPath(choice) + '/opengraph-image'
 
 // Follows Google's Event rich result guidelines. Unknown facts are omitted, never guessed.
-export function eventSchemaData({ event, slot }: Choice, origin: string, now?: number) {
+export function eventSchemaData({ event, slot }: Choice, origin: string) {
   const venue = event.venue.trim()
   const city = event.city.trim()
   const online = remote.test(city) || remote.test(venue)
@@ -68,7 +68,6 @@ export function eventSchemaData({ event, slot }: Choice, origin: string, now?: n
   )
     return null
   const url = origin + eventPath({ event, slot })
-  const sale = now === undefined || (active(slot, now) && (!slot.due || Date.parse(slot.due) > now))
   return {
     '@context': 'https://schema.org',
     '@type': 'Event',
@@ -104,7 +103,6 @@ export function eventSchemaData({ event, slot }: Choice, origin: string, now?: n
             url: event.source ?? url,
             price: event.price,
             priceCurrency: 'EUR',
-            availability: sale ? 'https://schema.org/InStock' : undefined,
           },
   }
 }

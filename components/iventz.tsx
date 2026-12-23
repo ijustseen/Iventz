@@ -129,7 +129,7 @@ export default function Iventz({
   const structured = !siteOrigin
     ? null
     : featured && selected
-      ? eventSchemaData({ event: featured, slot: selected }, siteOrigin, now)
+      ? eventSchemaData({ event: featured, slot: selected }, siteOrigin)
       : scope
         ? listingSchemaData(events, scope, now, siteOrigin)
         : view === 'feed'

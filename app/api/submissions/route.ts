@@ -139,7 +139,8 @@ export async function POST(req: Request) {
     const { fields, choices, ...analysis } = result
     const { item } = await rpc({ action: 'finish', submission: started.item.id, analysis })
     if (item.status === 'pending' && fields) item.fields = fields
-    if (item.status === 'pending' && choices) item.choices = choices
+    // An empty list means that this check found no separate event pages.
+    if (item.status === 'pending' && item.reason === 'multiple_events') item.choices = choices ?? []
     return reply({ item })
   } catch (error) {
     if (error instanceof Error && error.message === 'rate_limit')

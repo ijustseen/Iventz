@@ -311,14 +311,14 @@ export function AddDialog({
                   )}
                   {connected &&
                     current.reason === 'multiple_events' &&
-                    !current.choices?.length &&
+                    !current.choices &&
                     !assistedSource(current.url) && (
                       <button
                         className="secondary"
                         disabled={account.busy}
                         onClick={() => processLink(current.url, current.note)}
                       >
-                        Show events from this page
+                        Look for events on this page
                       </button>
                     )}
                   {needsInput(current) && (

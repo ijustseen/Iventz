@@ -25,6 +25,17 @@ export function PostInput({
   async function read(file: File) {
     if (job.current) return
     warn('')
+    if (file.type === 'text/calendar' || /\.ics$/i.test(file.name)) {
+      const excerpt =
+        file.size <= 256 * 1024
+          ? await Promise.all([import('@/lib/import/ical'), file.text()])
+              .then(([{ calendarExcerpt }, text]) => calendarExcerpt(text))
+              .catch(() => null)
+          : null
+      if (excerpt) setValue(excerpt)
+      else warn('Choose a calendar file with one event, or paste the announcement text.')
+      return
+    }
     if (
       !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
       file.size > 6 * 1024 * 1024
@@ -98,7 +109,7 @@ export function PostInput({
       <input
         hidden
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept="image/png,image/jpeg,image/webp,text/calendar,.ics"
         ref={fileInput}
         onChange={(e) => {
           const file = e.target.files?.[0]
@@ -120,14 +131,14 @@ export function PostInput({
         ) : (
           <>
             <ImagePlus />
-            Read screenshot
+            Read screenshot or .ics file
           </>
         )}
       </button>
       {error && <p role="alert">{error}</p>}
       <p className="helper">
-        Screenshots stay on your device. Check the English or German text and remove private details
-        before sending.
+        Screenshots and calendar files stay on your device. Check the English or German text and
+        remove private details before sending.
       </p>
       <label className="flex !flex-row items-start gap-2">
         <input type="checkbox" name="allowAI" className="shrink-0" />

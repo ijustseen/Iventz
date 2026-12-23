@@ -2,12 +2,26 @@ import { load } from 'cheerio'
 import { adapter } from 'parse5-htmlparser2-tree-adapter'
 import { de, en, type ParsedComponents } from 'chrono-node'
 import { Temporal } from '@js-temporal/polyfill'
-import { publicLink, assistedSource, type ImportFields } from '../model'
+import { dayKey, publicLink, assistedSource, type ImportChoice, type ImportFields } from '../model'
+import { calendarEvents } from './ical'
 import { vienna } from './linz'
+import { sourceAdapter } from './sources'
 
 export type Extracted =
-  | { fields: ImportFields; body: string; reason?: never; day?: string; links?: string[] }
-  | { reason: 'multiple_events' | 'check_facts' | 'needs_input'; fields?: never; body?: never }
+  | {
+      fields: ImportFields
+      body: string
+      reason?: never
+      day?: string
+      links?: string[]
+      calendar?: string
+    }
+  | {
+      reason: 'multiple_events' | 'check_facts' | 'needs_input'
+      fields?: never
+      body?: never
+      choices?: ImportChoice[]
+    }
 
 const cancelled = /\b(?:cancelled|canceled|postponed|abgesagt|verschoben|ausverkauft|sold out)\b/i
 
@@ -228,6 +242,41 @@ function structured(event: RecordData): Extracted {
   }
 }
 
+function several(events: RecordData[], pageUrl?: string): Extracted {
+  const choices = new Map<string, ImportChoice>()
+  // The loader ignores fragments, so such a link would open the same list again.
+  const page = pageUrl?.split('#')[0]
+  for (const event of events) {
+    const href = typeof event.url === 'string' ? URL.parse(event.url, pageUrl)?.href : null
+    const url = href && publicLink(href)
+    const title = clean(event.name).slice(0, 200)
+    const start = typeof event.startDate === 'string' ? event.startDate : ''
+    const time = instant(start)
+    const day = time ? dayKey(time) : (start.match(/^\d{4}-\d\d-\d\d/)?.[0] ?? '')
+    if (
+      url &&
+      url.split('#')[0] !== page &&
+      !assistedSource(url) &&
+      title &&
+      day &&
+      !choices.has(url)
+    )
+      choices.set(url, { url, title, day })
+  }
+  return { reason: 'multiple_events', ...(choices.size ? { choices: [...choices.values()] } : {}) }
+}
+
+export function extractCalendar(text: string, url?: string): Extracted {
+  const events = calendarEvents(text)
+  if (!events.length) return { reason: 'needs_input' }
+  // One date cannot stand for a whole series.
+  if (events.length > 1 || events[0].recurring) return several(events, url)
+  const result = structured(events[0])
+  if (result.fields) result.day = events[0].startDate.slice(0, 10)
+  if (result.fields?.start) result.day = dayKey(instant(result.fields.start)!)
+  return result
+}
+
 // Parsing and selector matching degrade quadratically on deeply nested or very
 // large documents. Stop inside the real parser before such a tree is built.
 type Parent = Parameters<typeof adapter.appendChild>[0]
@@ -275,7 +324,7 @@ export function extractPage(html: string, pageUrl?: string): Extracted {
     $('input[type=password]').length
   )
     return { reason: 'needs_input' }
-  const events: RecordData[] = []
+  let events: RecordData[] = []
   const nodes: unknown[] = []
   $('script[type="application/ld+json"]')
     .slice(0, 40)
@@ -304,7 +353,15 @@ export function extractPage(html: string, pageUrl?: string): Extracted {
     for (const key of ['@graph', 'mainEntity', 'itemListElement', 'item', 'subEvent'])
       if (row[key]) nodes.push(row[key])
   }
-  if (events.length > 1) return { reason: 'multiple_events' }
+  const adapter = sourceAdapter(pageUrl)
+  const calendar = adapter?.calendar?.($, pageUrl!)
+  if (adapter) {
+    const adapted = adapter.adapt($, events, pageUrl!)
+    if (adapted.restricted) return { reason: 'needs_input' }
+    events = adapted.events
+    if (adapted.list) return several(events, pageUrl)
+  }
+  if (events.length > 1) return several(events, pageUrl)
   $('script,style,template,nav,footer,aside,noscript,form,[hidden],[aria-hidden=true]').remove()
   $('br').replaceWith('\n')
   $('h1,h2,p,li,div,dt,dd,tr,section').append('\n')
@@ -335,6 +392,7 @@ export function extractPage(html: string, pageUrl?: string): Extracted {
   function enrich(result: Extracted) {
     if (result.fields) {
       result.links = [...links].slice(0, 2)
+      if (calendar) result.calendar = calendar
       result.body = clean([result.body, text].join(' ')).slice(0, 5600)
       Object.assign(result.fields, deadlineFrom(text))
       const date = events[0]?.startDate
@@ -358,7 +416,8 @@ export function extractPage(html: string, pageUrl?: string): Extracted {
       f.start = pair.length === 1 ? pair[0][0] : ''
       f.end = pair.length === 1 ? pair[0][1] : ''
     }
-    if (!f.venue || !f.city || !f.start) {
+    // Adapters know the source. A gap in their data must not become a guess.
+    if (!adapter && (!f.venue || !f.city || !f.start)) {
       const fallback = extractPost(text, heading)
       if (fallback.fields) {
         f.venue ||= fallback.fields.venue

@@ -291,6 +291,36 @@ export function AddDialog({
                           : (reasons[current.reason ?? ''] ??
                             'Saved for review. Check My submissions for updates.')}
                   </p>
+                  {!!current.choices?.length && (
+                    <>
+                      <p className="helper">
+                        This page lists several events. Choose one to check it.
+                      </p>
+                      {current.choices.map((c) => (
+                        <button
+                          key={c.url}
+                          className="secondary"
+                          disabled={account.busy}
+                          onClick={() => processLink(c.url, current.note)}
+                        >
+                          {c.title} · {label(c.day)}
+                          <ArrowRight />
+                        </button>
+                      ))}
+                    </>
+                  )}
+                  {connected &&
+                    current.reason === 'multiple_events' &&
+                    !current.choices &&
+                    !assistedSource(current.url) && (
+                      <button
+                        className="secondary"
+                        disabled={account.busy}
+                        onClick={() => processLink(current.url, current.note)}
+                      >
+                        Look for events on this page
+                      </button>
+                    )}
                   {needsInput(current) && (
                     <form
                       className="stack"

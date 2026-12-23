@@ -112,11 +112,20 @@ export async function POST(req: Request) {
         return reply({ error: 'invalid' }, 400)
       data.extra.links = links as string[]
     }
-    const started = await rpc({
+    let started = await rpc({
       action: data.extra && !('links' in data.extra) ? 'supplement' : 'start',
       link: url,
       message: data.note,
     })
+    // The list of events is not stored. Read the calendar again under the
+    // database limit for repeated checks.
+    if (
+      !started.process &&
+      started.item.status === 'pending' &&
+      started.item.reason === 'multiple_events' &&
+      !assistedSource(url!)
+    )
+      started = await rpc({ action: 'supplement', link: url, message: data.note })
     if (!started.process) return reply({ item: started.item })
     let result: Review
     try {
@@ -129,9 +138,11 @@ export async function POST(req: Request) {
     } catch {
       result = { reason: 'source_unavailable' }
     }
-    const { fields, ...analysis } = result
+    const { fields, choices, ...analysis } = result
     const { item } = await rpc({ action: 'finish', submission: started.item.id, analysis })
     if (item.status === 'pending' && fields) item.fields = fields
+    // An empty list means that this check found no separate event pages.
+    if (item.status === 'pending' && item.reason === 'multiple_events') item.choices = choices ?? []
     return reply({ item })
   } catch (error) {
     if (error instanceof Error && error.message === 'rate_limit')

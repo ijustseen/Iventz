@@ -1,5 +1,7 @@
 import { Search, Clock3, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
+import Link from 'next/link'
+import { listingHeading, listingPath, type Scope } from '@/lib/listings'
 import { emptyFilters, shift, type Filters, type Listing } from '@/lib/model'
 
 export default function SearchPanel({
@@ -7,13 +9,17 @@ export default function SearchPanel({
   filters,
   set,
   today,
-  city,
+  heading,
+  intro,
+  links = [],
 }: {
   events: Listing[]
   filters: Filters
   set: (f: Filters) => void
   today: string
-  city?: string
+  heading?: string
+  intro?: string
+  links?: Scope[]
 }) {
   const [more, toggle] = useState(false)
   const patch = (update: Partial<Filters>) => set({ ...filters, ...update })
@@ -42,7 +48,7 @@ export default function SearchPanel({
   return (
     <>
       <div className="head">
-        <h1>{city ? 'Events in ' + city : 'Search events'}</h1>
+        <h1>{heading ?? 'Search events'}</h1>
         <label className="search">
           <Search />
           <input
@@ -54,6 +60,17 @@ export default function SearchPanel({
           />
         </label>
       </div>
+      {intro && <p className="helper listing-intro">{intro}</p>}
+      {links.length > 0 && (
+        <nav className="city-links listing-links" aria-label="Related event lists">
+          <span>Related</span>
+          {links.slice(0, 8).map((item) => (
+            <Link key={listingPath(item)} href={listingPath(item)} prefetch={false}>
+              {listingHeading(item)}
+            </Link>
+          ))}
+        </nav>
+      )}
       <div className="chips">
         {['All', ...values('topic')].map((t) => (
           <button key={t} aria-pressed={filters.topic === t} onClick={() => patch({ topic: t })}>

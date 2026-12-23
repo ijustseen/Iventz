@@ -1,21 +1,26 @@
-// Only the version, the choice and its expiry are necessary to remember a decision.
+// Only the version, the choices and their expiry are necessary to remember a decision.
+// v2 added the separate choice for anonymous statistics. Older decisions are asked again.
 export const choiceName = 'iventz_choice'
 export const feedName = 'iventz_feed'
 export const maxAge = 180 * 24 * 60 * 60
 type ReadCookie = (name: string) => string | undefined
 type WriteCookie = (name: string, value: string, seconds: number) => void
 export type Choice = 'essential' | 'preferences'
+export const consentEvent = 'iventz:consent'
 
 const seconds = () => Math.floor(Date.now() / 1000)
 export function decision(read: ReadCookie, now = seconds()) {
-  const match = /^v1\.(essential|preferences)\.(\d{10})$/.exec(read(choiceName) ?? '')
+  const match = /^v2\.(essential|preferences)\.([01])\.(\d{10})$/.exec(read(choiceName) ?? '')
   if (!match) return null
-  const remaining = Number(match[2]) - now
+  const remaining = Number(match[3]) - now
   if (remaining <= 0 || remaining > maxAge) return null
-  return { choice: match[1] as Choice, remaining }
+  return { choice: match[1] as Choice, statistics: match[2] === '1', remaining }
 }
 export function latestEnabled(read: ReadCookie, now = seconds()) {
   return decision(read, now)?.choice === 'preferences' && read(feedName) === 'latest'
+}
+export function statisticsAllowed(read: ReadCookie, now = seconds()) {
+  return decision(read, now)?.statistics === true
 }
 export function persistFeed(
   latest: boolean,
@@ -34,11 +39,12 @@ export function choose(
   write: WriteCookie,
   latest?: boolean,
   now = seconds(),
+  statistics = false,
 ) {
   if (value === 'essential') write(feedName, '', 0)
-  write(choiceName, 'v1.' + value + '.' + (now + maxAge), maxAge)
+  write(choiceName, `v2.${value}.${statistics ? 1 : 0}.${now + maxAge}`, maxAge)
   const stored = decision(read, now)
-  if (stored?.choice !== value) return false
+  if (stored?.choice !== value || stored.statistics !== statistics) return false
   if (latest !== undefined && value === 'preferences') persistFeed(latest, read, write, now)
   return true
 }

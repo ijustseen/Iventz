@@ -3,7 +3,15 @@ import Link from 'next/link'
 import { Cookie, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { choose, decision, readCookie, writeCookie, type Choice } from '@/lib/preferences'
+import { statisticsEnabled } from '@/lib/monitoring'
+import {
+  choose,
+  consentEvent,
+  decision,
+  readCookie,
+  writeCookie,
+  type Choice,
+} from '@/lib/preferences'
 import { Modal } from './dialogs'
 
 function openSettings() {
@@ -23,13 +31,16 @@ export function CookieControls() {
   const [undecided, setUndecided] = useState(false)
   const [open, setOpen] = useState(false)
   const [allowed, allow] = useState(false)
+  const [statistics, setStatistics] = useState(false)
   const [message, setMessage] = useState('')
   useEffect(() => {
     function sync() {
       setUndecided(!decision(readCookie))
     }
     function edit() {
-      allow(decision(readCookie)?.choice === 'preferences')
+      const current = decision(readCookie)
+      allow(current?.choice === 'preferences')
+      setStatistics(current?.statistics === true)
       setOpen(true)
     }
     const timer = setTimeout(sync, 0)
@@ -48,11 +59,19 @@ export function CookieControls() {
     const timer = setTimeout(() => setMessage(''), 4000)
     return () => clearTimeout(timer)
   }, [message])
-  function save(choice: Choice) {
+  function save(choice: Choice, measure = false) {
     let saved = false
     try {
       const feed = document.querySelector('[data-feed-order]')?.getAttribute('data-feed-order')
-      saved = choose(choice, readCookie, writeCookie, feed ? feed === 'latest' : undefined)
+      saved = choose(
+        choice,
+        readCookie,
+        writeCookie,
+        feed ? feed === 'latest' : undefined,
+        undefined,
+        statisticsEnabled && measure,
+      )
+      window.dispatchEvent(new Event(consentEvent))
     } catch {
       /* Show a warning if the browser refuses storage. */
     }
@@ -60,9 +79,13 @@ export function CookieControls() {
     setUndecided(false)
     setMessage(
       saved
-        ? choice === 'essential'
-          ? 'Only essential storage is active.'
-          : 'Feed preferences enabled.'
+        ? choice === 'preferences'
+          ? measure && statisticsEnabled
+            ? 'Feed preferences and anonymous statistics enabled.'
+            : 'Feed preferences enabled.'
+          : measure && statisticsEnabled
+            ? 'Anonymous statistics enabled.'
+            : 'Only essential storage is active.'
         : 'Could not save your choice. Check your browser’s cookie settings.',
     )
   }
@@ -82,8 +105,11 @@ export function CookieControls() {
             </h3>
             <p>
               We use essential storage for sign-in and your cookie choice. With permission, we’ll
-              also remember your feed order for 180 days. No ads or analytics. Change this anytime
-              in{' '}
+              also remember your feed order for 180 days
+              {statisticsEnabled
+                ? ' and count visits anonymously, without cookies. No ads.'
+                : '. No ads or analytics.'}{' '}
+              Change this anytime in{' '}
               <button type="button" onClick={openSettings}>
                 Cookie settings
               </button>
@@ -92,8 +118,8 @@ export function CookieControls() {
           </div>
           <div className="cookie-actions">
             {essential}
-            <button className="secondary" onClick={() => save('preferences')}>
-              Allow preferences
+            <button className="secondary" onClick={() => save('preferences', true)}>
+              {statisticsEnabled ? 'Allow all' : 'Allow preferences'}
             </button>
           </div>
         </aside>
@@ -121,11 +147,27 @@ export function CookieControls() {
             Reopen Latest or your default feed on your next visit. Turning this off removes the
             preference cookie. Iventz uses no advertising or analytics cookies.
           </p>
+          {statisticsEnabled && (
+            <>
+              <label className="cookie-line">
+                <strong>Anonymous statistics</strong>
+                <input
+                  type="checkbox"
+                  checked={statistics}
+                  onChange={(e) => setStatistics(e.target.checked)}
+                />
+              </label>
+              <p className="helper">
+                Counts page views and loading speed with Vercel Web Analytics and Speed Insights. No
+                cookies, no advertising profile. Nothing is loaded while this is off.
+              </p>
+            </>
+          )}
           <div className="cookie-actions">
             {essential}
             <button
               className="secondary"
-              onClick={() => save(allowed ? 'preferences' : 'essential')}
+              onClick={() => save(allowed ? 'preferences' : 'essential', statistics)}
             >
               Save choices
             </button>

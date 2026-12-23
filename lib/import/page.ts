@@ -20,8 +20,14 @@ export function expectedType(url: URL, robots: boolean, mime: string) {
 
 // Each request has its own TLS connection. Pin to one validated A record while
 // retaining the original hostname for Host, SNI and certificate verification.
-async function read(url: URL, robots: boolean, signal: AbortSignal): Promise<Page> {
-  const addresses = await lookup(url.hostname, { family: 4, all: true })
+export async function read(
+  url: URL,
+  robots: boolean,
+  signal: AbortSignal,
+  resolve: (host: string) => Promise<{ address: string }[]> = (host) =>
+    lookup(host, { family: 4, all: true }),
+): Promise<Page> {
+  const addresses = await resolve(url.hostname)
   if (!addresses.length || addresses.some((x) => !publicAddress(x.address))) throw Error('Address')
   signal.throwIfAborted()
   const limit = robots ? 512 * 1024 : 2 * 1024 * 1024
@@ -81,7 +87,8 @@ async function read(url: URL, robots: boolean, signal: AbortSignal): Promise<Pag
   })
 }
 
-export async function loadPage(input: string, transport = read) {
+type Transport = (url: URL, robots: boolean, signal: AbortSignal) => Promise<Page>
+export async function loadPage(input: string, transport: Transport = read) {
   const signal = AbortSignal.timeout(10000)
   const rules = new Map<string, ReturnType<typeof robotsParser>>()
   async function load() {

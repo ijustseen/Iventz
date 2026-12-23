@@ -1,4 +1,5 @@
 import { load } from 'cheerio'
+import { adapter } from 'parse5-htmlparser2-tree-adapter'
 import { de, en, type ParsedComponents } from 'chrono-node'
 import { Temporal } from '@js-temporal/polyfill'
 import { dayKey, publicLink, assistedSource, type ImportChoice, type ImportFields } from '../model'
@@ -276,8 +277,44 @@ export function extractCalendar(text: string, url?: string): Extracted {
   return result
 }
 
+// Parsing and selector matching degrade quadratically on deeply nested or very
+// large documents. Stop inside the real parser before such a tree is built.
+type Parent = Parameters<typeof adapter.appendChild>[0]
+type Child = Parameters<typeof adapter.appendChild>[1]
+export function boundedTree(maxDepth = 200, maxNodes = 50000) {
+  let nodes = 0
+  let active = true
+  const check = (parent: Parent) => {
+    if (!active) return
+    if (++nodes > maxNodes) throw Error('Complex page')
+    let depth = 1
+    for (let node: Child['parent'] = parent; node; node = node.parent)
+      if (++depth > maxDepth) throw Error('Complex page')
+  }
+  const treeAdapter: typeof adapter = {
+    ...adapter,
+    appendChild(parent, node) {
+      check(parent)
+      adapter.appendChild(parent, node)
+    },
+    insertBefore(parent, node, reference) {
+      check(parent)
+      adapter.insertBefore(parent, node, reference)
+    },
+  }
+  // Later edits of the parsed tree by our own code are not limited.
+  return { treeAdapter, release: () => void (active = false) }
+}
+
 export function extractPage(html: string, pageUrl?: string): Extracted {
-  const $ = load(html)
+  let $: ReturnType<typeof load>
+  try {
+    const tree = boundedTree()
+    $ = load(html, { treeAdapter: tree.treeAdapter })
+    tree.release()
+  } catch {
+    return { reason: 'needs_input' }
+  }
   const meta = (k: string) =>
     $('meta[property="' + k + '"],meta[name="' + k + '"]')
       .first()

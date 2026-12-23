@@ -1,5 +1,15 @@
 import { useState } from 'react'
-import { ArrowUp, Bookmark, Check, Clock3, Heart, MessageCircle, Plus, Trash2 } from 'lucide-react'
+import {
+  ArrowUp,
+  Bookmark,
+  CalendarPlus,
+  Check,
+  Clock3,
+  Heart,
+  MessageCircle,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import type { Account } from '@/lib/account'
 import {
   active,
@@ -17,9 +27,10 @@ import { Avatar, Cover } from './art'
 import { ReactionsSkeleton } from './skeletons'
 import { EventSources } from './event-sources'
 import { SharePost } from './share-post'
-import { reportPath } from '@/lib/contact'
+import { ReportContent } from './report'
 import { photoSrc } from '@/lib/profile-media'
 import { cityPath, citySlug, eventPath } from '@/lib/discovery'
+import { eventFilePath } from '@/lib/ics'
 
 function eventClick(e: React.MouseEvent<HTMLAnchorElement>, actions: Actions, choice: Choice) {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented)
@@ -204,13 +215,12 @@ function Thread({
             )}
             {c.body} <time>{relative(c.created, now)}</time>
             {!c.mine && event.origin === 'community' && (
-              <a
+              <ReportContent
+                account={account}
                 className="report-comment"
-                href={reportPath({ event: event.id, comment: c.id })}
-                aria-label={'Report comment by ' + c.author}
-              >
-                Report
-              </a>
+                target={{ event: event.id, comment: c.id }}
+                label={'Report comment by ' + c.author}
+              />
             )}
           </p>
           {c.mine && (
@@ -354,13 +364,12 @@ export function Post({
       <div className="post-attribution">
         <Credit event={event} />
         {event.origin === 'community' && (
-          <a
+          <ReportContent
+            account={actions.account}
             className="report-post"
-            href={reportPath({ event: event.id })}
-            aria-label={'Report event ' + event.title}
-          >
-            Report
-          </a>
+            target={{ event: event.id }}
+            label={'Report event ' + event.title}
+          />
         )}
       </div>
       {detail && (
@@ -399,6 +408,9 @@ export function Post({
             <p>Fictional event for testing. No registration is available.</p>
           )}
           <p>Going adds this event to your calendar. Register with the organizer.</p>
+          <a className="link" href={eventFilePath(choice)}>
+            <CalendarPlus size={15} /> Add to calendar (.ics)
+          </a>
           {citySlug(event.city) && event.slots.some((s) => active(s, now)) && (
             <a className="link" href={cityPath(event.city)}>
               Events in {event.city}

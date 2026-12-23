@@ -135,6 +135,23 @@ test('JKU detail pages decode entities and split the campus address', async () =
   assert.equal(draft?.slots[0].end, '2027-01-13T15:30:00Z')
 })
 
+test('JKU entry details in the contact field are not an organizer', async () => {
+  const organizer = async (name: string) => {
+    const html = fixture('jku-event.html').replace('"JKU Medizinische Fakultät"', `"${name}"`)
+    const { draft } = await run(jku, async () => html)
+    assert.ok(draft)
+    return { name: draft.organizer, summary: draft.summary }
+  }
+  const note =
+    'Geöffnet jeweils eine Stunde vor Veranstaltungsbeginn / Freier Eintritt / Begrenzte Platzanzahl'
+  const empty = await organizer(note)
+  assert.equal(empty.name, '')
+  assert.doesNotMatch(empty.summary, /hosts|Eintritt/)
+  assert.equal((await organizer('Kepler Salon / Freier Eintritt')).name, 'Kepler Salon')
+  for (const name of ['Institut für Physik / Institut für Chemie', 'JKU Admission Office'])
+    assert.equal((await organizer(name)).name, name)
+})
+
 test('JKU calendar copy fills a broken template only on the same event path', async () => {
   const broken = fixture('jku-event.html').replace(/<script[\s\S]*?<\/script>/, '')
   const calls: string[] = []

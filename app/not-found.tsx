@@ -1,8 +1,10 @@
+'use client'
 import Link from 'next/link'
-import { requestDictionary } from '@/lib/i18n/server'
+import { useI18n } from '@/components/i18n'
 
-export default async function NotFound() {
-  const { t } = await requestDictionary()
+// Rendered with the browser's current language, so a switch in the footer applies here too.
+export default function NotFound() {
+  const { t } = useI18n()
   return (
     <main id="main-content" className="empty justify-center">
       <h1>{t.errors.notFoundTitle}</h1>

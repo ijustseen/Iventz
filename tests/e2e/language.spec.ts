@@ -59,3 +59,11 @@ test.describe('German browser', () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(1)
   })
 })
+
+test('a missing event page follows a language switch', async ({ page }) => {
+  await page.goto('/events/no-such-event')
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  await footer(page).getByRole('button', { name: 'Deutsch' }).click()
+  await expect(page.getByRole('heading', { name: 'Seite nicht gefunden' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Zurück zu Iventz' })).toBeVisible()
+})

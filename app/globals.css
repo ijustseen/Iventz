@@ -774,6 +774,10 @@ a.feature:hover {
 .chips {
   margin-bottom: 18px;
 }
+.listing-intro,
+.listing-links {
+  margin: -6px 0 14px;
+}
 .chips {
   display: flex;
   align-items: center;
@@ -1679,6 +1683,10 @@ body:has(dialog[open]) {
   border-top: 1px solid var(--line);
   padding: 22px 5% 28px;
   background: var(--paper);
+}
+.site-footer-about {
+  max-width: 620px;
+  margin: 0 auto 8px;
 }
 .site-footer-links {
   margin: 0 auto 14px;

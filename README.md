@@ -61,6 +61,16 @@ npm run dev -- --port 3107
 5. Для [Google OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) создай в Google Cloud веб-клиент с адресом возврата `https://<project-ref>.supabase.co/auth/v1/callback`. У текущего проекта он равен `https://wyghswpvmdaxkquzuyql.supabase.co/auth/v1/callback`. Укажи ID и секрет только в настройках провайдера Google в Supabase. После включения провайдера задай `NEXT_PUBLIC_GOOGLE_AUTH=true` и перезапусти приложение. Секреты доступа к БД и OAuth не нужны приложению.
 6. Для Vercel задай те же публичные переменные и серверный `IVENTZ_IMPORT_TOKEN` до сборки, отдельно задай выбранные ключи моделей в нужной среде, укажи адрес сайта в Site URL и добавь его точный путь `/auth/callback` в список разрешённых URL. Без настроенной базы на Vercel можно явно включить режим примеров через `IVENTZ_PREVIEW=true`. Каталог из `.local` в этом режиме не используется.
 
+### Индексация событий
+
+Главная отдаёт ссылки на события в HTML до загрузки аккаунта. Из ленты можно открыть [Линц локально](http://127.0.0.1:3107/events/in/linz) или другой город с предстоящими встречами. В **Search** попробуй `KI Veranstaltungen in Linz` и `AI events in Linz`. Даты и заявки проверяются отдельно. У каждой даты есть своя ссылка в **Share**.
+
+Для текущего домена `https://iventz.vercel.app` дополнительные переменные не обязательны. Если домен изменится, задай `IVENTZ_SITE_URL` в Vercel до сборки, обнови разрешённые адреса входа и проверь новые ссылки.
+
+1. Для ресурса с префиксом URL `https://iventz.vercel.app/` в [Google Search Console](https://search.google.com/search-console) выбери [подтверждение HTML-файлом](https://support.google.com/webmasters/answer/9008080?hl=ru). В проект уже добавлен [файл владельца Iventz](public/google27b2a2376eb7a201.html). Для этого способа переменная `GOOGLE_SITE_VERIFICATION` не нужна.
+2. После деплоя открой [файл на сайте](https://iventz.vercel.app/google27b2a2376eb7a201.html) без входа. Если видишь строку подтверждения, нажми **Подтвердить** в Search Console. Оставь файл в репозитории для повторных проверок. Проверь `/robots.txt` и `/sitemap.xml`, затем в разделе **Файлы Sitemap** отправь `sitemap.xml`.
+3. В **URL Inspection** проверь главную, страницу города и одну ссылку из **Share**. Сверь видимый текст, дату и место с данными в [Rich Results Test](https://search.google.com/test/rich-results). Результаты по запросам и страницам появятся в отчёте **Performance** по мере накопления показов.
+
 ### Вход через Google
 
 Проект [Iventz в Google Cloud](https://console.cloud.google.com/auth/clients?project=dazzling-plate-456610-k3) сохранил исходный ID `dazzling-plate-456610-k3`. Веб-клиент **Iventz Web** подключён к Supabase. Для локальной разработки разрешены источники `http://127.0.0.1:3107` и `http://localhost:3107`. При подключении Vercel добавь точный HTTPS-адрес приложения. Адрес возврата из Google в Supabase остаётся тем же.

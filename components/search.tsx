@@ -7,11 +7,13 @@ export default function SearchPanel({
   filters,
   set,
   today,
+  city,
 }: {
   events: Listing[]
   filters: Filters
   set: (f: Filters) => void
   today: string
+  city?: string
 }) {
   const [more, toggle] = useState(false)
   const patch = (update: Partial<Filters>) => set({ ...filters, ...update })
@@ -40,12 +42,12 @@ export default function SearchPanel({
   return (
     <>
       <div className="head">
-        <h1>Search events</h1>
+        <h1>{city ? 'Events in ' + city : 'Search events'}</h1>
         <label className="search">
           <Search />
           <input
             aria-label="Find an event"
-            placeholder="Topic, venue or title"
+            placeholder="Try AI in Linz or a venue"
             type="search"
             value={filters.q}
             onChange={(e) => patch({ q: e.target.value })}

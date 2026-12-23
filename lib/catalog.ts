@@ -1,6 +1,13 @@
 import { connected, database, partial } from './database'
 import { eventSchema, type Listing, type Activity } from './model'
 import { samples } from './samples'
+import { cache } from 'react'
+
+// Share one snapshot between the page and its metadata, never across requests.
+export const loadCatalog = cache(async () => {
+  const now = Date.now()
+  return { now, ...(await catalog(now)) }
+})
 
 export async function catalog(now: number) {
   if (!connected) {

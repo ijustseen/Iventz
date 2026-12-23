@@ -5,6 +5,16 @@ export const callbackPath = '/auth/callback'
 
 // The browser can contain arbitrary data. Rebuild a relative route from known fields.
 export function returnPath(search: string) {
+  if (search.startsWith('/events/')) {
+    try {
+      const path = decodeURIComponent(search.split(/[?#]/)[0])
+      if (/^\/events\/(?:in\/[\p{L}\p{N}-]{1,80}|[\p{L}\p{N}-]{1,80}-[0-9a-f-]{36})$/u.test(path))
+        return encodeURI(path)
+    } catch {
+      return '/'
+    }
+    return '/'
+  }
   const current = new URLSearchParams(search)
   const clean = new URLSearchParams()
   const view = current.get('view')
@@ -29,7 +39,8 @@ export function returnPath(search: string) {
 }
 
 export function beginSignIn() {
-  localStorage.setItem(returnKey, returnPath(location.search).slice(1))
+  const target = location.pathname.startsWith('/events/') ? location.pathname : location.search
+  localStorage.setItem(returnKey, returnPath(target))
   return location.origin + callbackPath
 }
 
@@ -37,7 +48,7 @@ export function finishSignIn() {
   try {
     const search = localStorage.getItem(returnKey) ?? ''
     localStorage.removeItem(returnKey)
-    return returnPath(search)
+    return returnPath(search.startsWith('/?') ? search.slice(1) : search)
   } catch {
     return '/'
   }

@@ -3,13 +3,19 @@ import Link from 'next/link'
 import { CookieControls, CookieSettingsButton } from '@/components/cookie-settings'
 import { policyLinks, siteTitle } from '@/lib/site'
 import { connected } from '@/lib/database'
+import { description, indexable, noIndex, origin } from '@/lib/seo'
 import '@fontsource-variable/inter'
 import './globals.css'
 
 export const metadata: Metadata = {
   title: siteTitle,
-  description:
-    'Discover events shared by your community, find people to go with and keep track of deadlines.',
+  description,
+  metadataBase: new URL(origin),
+  verification:
+    indexable && process.env.GOOGLE_SITE_VERIFICATION
+      ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+      : undefined,
+  robots: indexable ? undefined : noIndex,
 }
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

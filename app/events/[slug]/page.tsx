@@ -1,0 +1,27 @@
+import { cache } from 'react'
+import { notFound, permanentRedirect } from 'next/navigation'
+import CatalogView from '@/components/discovery'
+import { loadCatalog } from '@/lib/catalog'
+import { eventBySlug, eventPath } from '@/lib/discovery'
+import { eventMetadata } from '@/lib/seo'
+
+export const dynamic = 'force-dynamic'
+
+const load = cache(async (slug: string) => {
+  const data = await loadCatalog()
+  const choice = eventBySlug(data.events, slug)
+  if (!choice) notFound()
+  const canonical = eventPath(choice)
+  if (decodeURIComponent(canonical) !== '/events/' + slug) permanentRedirect(canonical)
+  return { data, choice }
+})
+
+type Props = PageProps<'/events/[slug]'>
+export async function generateMetadata({ params }: Props) {
+  const { choice, data } = await load((await params).slug)
+  return eventMetadata(choice, data.now)
+}
+export default async function EventPage({ params }: Props) {
+  const { data } = await load((await params).slug)
+  return <CatalogView data={data} />
+}

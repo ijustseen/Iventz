@@ -73,7 +73,7 @@ export function CookieControls() {
   )
   return (
     <>
-      {undecided && path === '/' && (
+      {undecided && (path === '/' || path.startsWith('/events/')) && (
         <aside className="cookie-notice" aria-labelledby="cookie-title">
           <div>
             <h3 id="cookie-title">

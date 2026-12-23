@@ -158,9 +158,10 @@ export function label(
   }[kind] as Intl.DateTimeFormatOptions
   return localDate(day).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
 }
-export function when(s: Slot) {
+export function when(s: Slot, includeYear = false) {
   return (
     label(dayKey(s.start)) +
+    (includeYear ? ' ' + dayKey(s.start).slice(0, 4) : '') +
     ' · ' +
     clock(s.start) +
     (s.end
@@ -201,31 +202,90 @@ export const openDeadline = (slot: Slot, now: number) =>
   slot.due && Date.parse(slot.due) > now ? slot.due : null
 const fold = (v: string) =>
   v.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss')
-export function search(events: Listing[], f: Filters, now: number) {
-  const words = fold(f.q).trim().split(/\s+/)
-  const result: Choice[] = []
-  for (const event of events) {
-    if (
-      (f.topic !== 'All' && event.topic !== f.topic) ||
-      (f.city !== 'All' && event.city !== f.city) ||
-      (f.type !== 'All' && event.type !== f.type) ||
-      (f.free && event.price !== 0) ||
-      (f.source !== 'All' && event.origin !== f.source)
-    )
-      continue
-    const text = fold(
+
+// Apply the same vocabulary to public announcements and search terms.
+const aliases = new Map([
+  ['ki', 'ai'],
+  ['wien', 'vienna'],
+  ['technik', 'tech'],
+  ['technology', 'tech'],
+  ['technologie', 'tech'],
+  ['konferenz', 'conference'],
+  ['konferenzen', 'conference'],
+  ['conferences', 'conference'],
+  ['workshops', 'workshop'],
+  ['meetups', 'meetup'],
+  ['hackathons', 'hackathon'],
+  ['konzert', 'concert'],
+  ['konzerte', 'concert'],
+  ['concerts', 'concert'],
+  ['musik', 'music'],
+  ['kultur', 'culture'],
+  ['gratis', 'free'],
+  ['kostenlos', 'free'],
+  ['kostenlose', 'free'],
+  ['kostenlosen', 'free'],
+])
+function terms(text: string) {
+  return fold(text)
+    .replace(/\b(artificial intelligence|kue?nstliche intelligenz)\b/g, 'ai')
+    .split(/[^\p{L}\p{N}+#]+/u)
+    .filter(Boolean)
+    .map((word) => aliases.get(word) ?? word)
+}
+
+function searchTerms(value: string) {
+  const words = terms(value)
+  if (!/[äöü]/i.test(value)) return words
+  return words.concat(terms(value.replace(/[äöü]/gi, (v) => v + 'e')))
+}
+
+function relevance(event: Listing, query: string[]) {
+  const groups = [
+    searchTerms(event.title),
+    searchTerms(
       [
-        event.title,
         event.topic,
         ...(event.tags ?? []),
         event.type,
         event.venue,
         event.city,
         event.organizer,
-        event.summary,
       ].join(' '),
+    ),
+    searchTerms(event.summary),
+  ]
+  let score = 0
+  for (const word of query) {
+    const match = groups.findIndex((tokens) =>
+      tokens.some((token) => (word.length <= 2 ? token === word : token.includes(word))),
     )
-    if (!words.every((word) => text.includes(word))) continue
+    if (match === -1) return -1
+    score += 3 - match
+  }
+  return score
+}
+
+export function search(events: Listing[], f: Filters, now: number) {
+  const words = terms(f.q).filter((w) => !/^(in|events?|veranstaltungen?)$/.test(w))
+  const free = f.free || words.includes('free')
+  const query = words.filter((word) => word !== 'free')
+  const result: Choice[] = []
+  const scores = new Map<string, number>()
+  for (const event of events) {
+    if (
+      (f.topic !== 'All' && event.topic !== f.topic) ||
+      (f.city !== 'All' && fold(event.city.trim()) !== fold(f.city.trim())) ||
+      (f.type !== 'All' && event.type !== f.type) ||
+      (free && event.price !== 0) ||
+      (f.source !== 'All' && event.origin !== f.source)
+    )
+      continue
+    if (query.length) {
+      const score = relevance(event, query)
+      if (score < 0) continue
+      scores.set(event.id, score)
+    }
     const slot = event.slots.find((s) => {
       if (!active(s, now)) return false
       const lastDay = dayKey(s.end ? new Date(Date.parse(s.end) - 1) : s.start)
@@ -238,8 +298,9 @@ export function search(events: Listing[], f: Filters, now: number) {
   }
   return result.sort(
     (a, b) =>
+      (scores.get(b.event.id) ?? 0) - (scores.get(a.event.id) ?? 0) ||
       Date.parse((f.dueBy || f.deadline ? a.slot.due : null) ?? a.slot.start) -
-      Date.parse((f.dueBy || f.deadline ? b.slot.due : null) ?? b.slot.start),
+        Date.parse((f.dueBy || f.deadline ? b.slot.due : null) ?? b.slot.start),
   )
 }
 

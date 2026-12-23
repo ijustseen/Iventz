@@ -19,6 +19,14 @@ import { EventSources } from './event-sources'
 import { SharePost } from './share-post'
 import { reportPath } from '@/lib/contact'
 import { photoSrc } from '@/lib/profile-media'
+import { cityPath, citySlug, eventPath } from '@/lib/discovery'
+
+function eventClick(e: React.MouseEvent<HTMLAnchorElement>, actions: Actions, choice: Choice) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented)
+    return
+  e.preventDefault()
+  actions.open(choice)
+}
 
 export type Actions = {
   account: Account
@@ -85,14 +93,17 @@ function DateInfo({
   event,
   slot,
   compact = false,
+  detail = false,
 }: {
   event: Listing
   slot: Slot
   compact?: boolean
+  detail?: boolean
 }) {
+  const Title = detail ? 'h1' : 'h2'
   return (
-    <span className="event-copy">
-      <span className="when">
+    <div className="event-copy">
+      <time className="when" dateTime={slot.start}>
         {compact ? (
           <>
             <span className="wday">{label(dayKey(slot.start), 'weekday')}</span>
@@ -100,13 +111,13 @@ function DateInfo({
             {event.type}
           </>
         ) : (
-          when(slot)
+          when(slot, detail)
         )}
-      </span>
-      <strong className="event-title">{event.title}</strong>
+      </time>
+      <Title className="event-title">{event.title}</Title>
       <span className="meta">
         {[
-          event.venue,
+          event.venue.trim().toLowerCase() === event.city.trim().toLowerCase() ? '' : event.venue,
           event.city,
           event.price === 0 ? 'Free' : event.price === null ? 'Check price' : '€' + event.price,
           compact && event.origin === 'demo' ? 'Sample' : '',
@@ -132,7 +143,7 @@ function DateInfo({
         )
       )}
       {event.slots.length > 1 && <span className="dates">{event.slots.length} dates</span>}
-    </span>
+    </div>
   )
 }
 
@@ -156,7 +167,7 @@ function Credit({ event }: { event: Listing }) {
   ) : event.origin === 'community' && event.source ? (
     <span className="credit">
       Source ·{' '}
-      <a href={event.source} target="_blank" rel="noopener noreferrer">
+      <a href={event.source} target="_blank" rel="ugc nofollow noopener noreferrer">
         {new URL(event.source).hostname.replace(/^www\./, '')}
       </a>
     </span>
@@ -269,7 +280,7 @@ export function Post({
   detail?: boolean
 }) {
   const { event, slot } = choice
-  const { open, now } = actions
+  const { now } = actions
   const name = actions.account.author(event)
   const person =
     event.author_key &&
@@ -284,7 +295,7 @@ export function Post({
   const content = (
     <>
       <Cover art={event.cover} type={event.type} />
-      <DateInfo event={event} slot={slot} />
+      <DateInfo event={event} slot={slot} detail={detail} />
     </>
   )
   return (
@@ -331,9 +342,14 @@ export function Post({
       {detail ? (
         <div className="feature">{content}</div>
       ) : (
-        <button className="feature" aria-label={'Open ' + event.title} onClick={() => open(choice)}>
+        <a
+          href={eventPath(choice)}
+          className="feature"
+          aria-label={'Open ' + event.title}
+          onClick={(e) => eventClick(e, actions, choice)}
+        >
           {content}
-        </button>
+        </a>
       )}
       <div className="post-attribution">
         <Credit event={event} />
@@ -350,23 +366,20 @@ export function Post({
       {detail && (
         <div className="details">
           {event.slots.length > 1 && (
-            <label>
-              Choose a session
-              <select
-                value={slot.id}
-                onChange={(e) =>
-                  open({ event, slot: event.slots.find((s) => s.id === e.target.value)! })
-                }
-              >
-                {event.slots
-                  .filter((s) => s.id === slot.id || active(s, now))
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {when(s)}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <div className="session-links" aria-label="Choose a session" role="group">
+              {event.slots
+                .filter((s) => s.id === slot.id || active(s, now))
+                .map((s) => (
+                  <a
+                    key={s.id}
+                    href={eventPath({ event, slot: s })}
+                    aria-current={s.id === slot.id ? 'page' : undefined}
+                    onClick={(e) => eventClick(e, actions, { event, slot: s })}
+                  >
+                    {when(s)}
+                  </a>
+                ))}
+            </div>
           )}
           <p>
             {event.organizer && (
@@ -386,6 +399,11 @@ export function Post({
             <p>Fictional event for testing. No registration is available.</p>
           )}
           <p>Going adds this event to your calendar. Register with the organizer.</p>
+          {citySlug(event.city) && event.slots.some((s) => active(s, now)) && (
+            <a className="link" href={cityPath(event.city)}>
+              Events in {event.city}
+            </a>
+          )}
         </div>
       )}
       <Controls actions={actions} choice={choice} talk={toggle} />
@@ -406,9 +424,10 @@ export function SearchResult({ choice, actions }: { choice: Choice; actions: Act
   const day = dayKey(slot.start)
   return (
     <article className="result">
-      <button
+      <a
+        href={eventPath(choice)}
         className="result-open"
-        onClick={() => actions.open(choice)}
+        onClick={(e) => eventClick(e, actions, choice)}
         aria-label={'Open ' + event.title}
       >
         <span className="stamp">
@@ -417,7 +436,7 @@ export function SearchResult({ choice, actions }: { choice: Choice; actions: Act
         </span>
         <Cover art={event.cover} type={event.type} />
         <DateInfo event={event} slot={slot} compact />
-      </button>
+      </a>
       <Controls choice={choice} actions={actions} />
       <Credit event={event} />
     </article>

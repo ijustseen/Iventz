@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
+import {
+  PathnameContext,
+  SearchParamsContext,
+} from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import Iventz from '../components/iventz'
 import { Post, SearchResult, type Actions } from '../components/post'
 import type { Account } from '../lib/account'
@@ -18,13 +21,17 @@ test('a shared link drops private navigation and opens the selected session on f
   const from = origin + '/?view=profile&section=liked&member=PRIVATE&code=SECRET#comment'
   const choice = { event: multi, slot: multi.slots[1] }
   const share = sharePost(choice, from)
-  assert.equal(share.url, origin + '/?event=' + multi.id + '&session=' + choice.slot.id)
+  assert.equal(share.url, origin + '/events/computer-vision-lab-' + choice.slot.id)
   assert.doesNotMatch(JSON.stringify(share), /PRIVATE|SECRET|profile|liked|#comment/)
   const html = renderToStaticMarkup(
     createElement(
       SearchParamsContext.Provider,
       { value: new URL(share.url).searchParams },
-      createElement(Iventz, props),
+      createElement(
+        PathnameContext.Provider,
+        { value: new URL(share.url).pathname },
+        createElement(Iventz, props),
+      ),
     ),
   )
   assert.match(html, /Computer Vision Lab/)
@@ -41,7 +48,7 @@ test('all sharing options send the Iventz post URL and safely encode the public 
   }
   const slot = { ...event.slots[0], status: 'cancelled' as const }
   const share = sharePost({ event, slot }, origin)
-  assert.equal(share.url, origin + '/?event=' + event.id)
+  assert.equal(share.url, origin + '/events/ai-ml-1-bcc-test-cafe-' + slot.id)
   assert.equal(share.native.url, share.url)
   assert.match(share.native.text, /Cancelled/)
   const telegram = new URL(share.telegram)

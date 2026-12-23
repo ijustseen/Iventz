@@ -16,6 +16,7 @@ import { CookieSettingsButton } from '@/components/cookie-settings'
 import { ContactForm } from '@/components/contact-form'
 import { operator, policyLinks, updated, type PageName } from '@/lib/site'
 import { policies } from '@/lib/policies'
+import { indexable, noIndex } from '@/lib/seo'
 
 const icons = {
   terms: BookOpen,
@@ -39,7 +40,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: title + ' · Iventz',
     description: policies[id].intro,
-    robots: id === 'contact' ? { index: false, follow: true } : undefined,
+    alternates: { canonical: '/' + id },
+    robots: id === 'contact' || !indexable ? noIndex : undefined,
   }
 }
 function Sections({ page }: { page: PageName }) {

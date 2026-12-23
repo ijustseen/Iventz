@@ -1,4 +1,4 @@
-export const siteTitle = 'Iventz · Events in Linz'
+export const siteTitle = 'Events in Linz and across Austria | Iventz'
 export const operator = {
   name: 'Andrei Eroshenkov',
   location: 'Linz, Austria',

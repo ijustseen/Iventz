@@ -1,13 +1,23 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, CalendarDays, Compass, MapPin, Plus, Search, X } from 'lucide-react'
 import { useAccount } from '@/lib/account'
 import { rememberFeed } from '@/lib/preferences'
 import { siteTitle } from '@/lib/site'
-import { postPreview } from '@/lib/share'
+import { eventTitle } from '@/lib/share'
+import {
+  cityPath,
+  citySlug,
+  cityTitle,
+  eventBySlug,
+  eventCities,
+  eventPath,
+  eventSchemaData,
+  jsonLd,
+} from '@/lib/discovery'
 import { photoSrc } from '@/lib/profile-media'
 import {
   dayKey,
@@ -29,13 +39,14 @@ import SearchPanel from './search'
 import { Login, ProfileDialog } from './dialogs'
 import { AddDialog } from './submission'
 import ProfilePage, { ProfileSkeleton } from './profile'
-import { CalendarSkeleton, FeedSkeleton, SidebarSkeleton } from './skeletons'
+import { CalendarSkeleton, SidebarSkeleton } from './skeletons'
 
 type Props = {
   events: Listing[]
   activity: Record<string, Activity>
   now: number
   initialLatest?: boolean
+  siteOrigin?: string
 }
 type Dialog = 'login' | 'profile' | 'add' | null
 const tabs = [
@@ -44,10 +55,21 @@ const tabs = [
   ['calendar', 'Calendar', CalendarDays],
 ] as const
 
-export default function Iventz({ events, activity, now, initialLatest = false }: Props) {
+export default function Iventz({
+  events,
+  activity,
+  now,
+  initialLatest = false,
+  siteOrigin,
+}: Props) {
   const account = useAccount(events, activity)
   const params = useSearchParams()
-  const view = params.get('view') ?? 'feed'
+  const path = usePathname() ?? '/'
+  const cities = useMemo(() => eventCities(events, now), [events, now])
+  const city = cities.find((name) => cityPath(name) === path)
+  const direct =
+    path.startsWith('/events/') && !city ? eventBySlug(events, path.split('/').pop()!) : undefined
+  const view = city ? 'search' : direct ? 'feed' : (params.get('view') ?? 'feed')
   const [modal, show] = useState<Dialog>(null)
   const [submission, setSubmission] = useState<Submission>()
   const member = params.get('member')
@@ -57,10 +79,16 @@ export default function Iventz({ events, activity, now, initialLatest = false }:
   const [message, notify] = useState('')
   const today = dayKey(new Date(now))
   const choices = useMemo(() => search(events, emptyFilters, now), [events, now])
-  const results = useMemo(() => search(events, filters, now), [events, filters, now])
+  const currentFilters = useMemo(() => (city ? { ...filters, city } : filters), [city, filters])
+  const results = useMemo(
+    () =>
+      view === 'search' && currentFilters !== emptyFilters
+        ? search(events, currentFilters, now)
+        : choices,
+    [events, currentFilters, now, choices, view],
+  )
   const { profile, logged, restoring, failed } = account
   const guest = !logged && !restoring && !failed
-  const loadingFeed = view !== 'search' && !latest && restoring
   const items = useMemo(() => plans(events, profile.flags), [events, profile.flags])
   const interests = profile.interests
   const feed = useMemo(() => {
@@ -76,12 +104,33 @@ export default function Iventz({ events, activity, now, initialLatest = false }:
       )
     })
   }, [choices, latest, events, interests])
-  const featured = events.find((e) => e.id === params.get('event'))
+  const requestedEvent = path === '/' ? params.get('event') : null
+  const featured =
+    direct?.event ?? (requestedEvent ? events.find((e) => e.id === requestedEvent) : undefined)
   const selected =
-    featured && (featured.slots.find((s) => s.id === params.get('session')) ?? featured.slots[0])
+    direct?.slot ??
+    (featured && (featured.slots.find((s) => s.id === params.get('session')) ?? featured.slots[0]))
+  const structured = !siteOrigin
+    ? null
+    : featured && selected
+      ? eventSchemaData({ event: featured, slot: selected }, siteOrigin)
+      : view === 'feed'
+        ? {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: 'Iventz',
+            url: siteOrigin + '/',
+          }
+        : null
   // History-based navigation doesn't rerun the server's generateMetadata.
   const pageTitle =
-    featured && selected ? postPreview({ event: featured, slot: selected }).title : siteTitle
+    featured && selected
+      ? eventTitle({ event: featured, slot: selected })
+      : city
+        ? cityTitle(city)
+        : view === 'search'
+          ? 'Search events in Austria · Iventz'
+          : siteTitle
   useEffect(() => {
     document.title = pageTitle
   }, [pageTitle])
@@ -126,19 +175,30 @@ export default function Iventz({ events, activity, now, initialLatest = false }:
   }
   function viewAuthor(key: string) {
     const target = key === member ? member : key === profile.public_id ? null : key
-    if (view === 'profile' && !params.has('event') && member === target && !params.has('section')) {
+    if (view === 'profile' && !featured && member === target && !params.has('section')) {
       window.scrollTo({ top: 0 })
       return
     }
     navigate('?view=profile' + (target ? '&member=' + encodeURIComponent(target) : ''))
   }
-  function open({ event, slot }: Choice) {
+  function open(choice: Choice) {
+    const { event, slot } = choice
+    if (view === 'feed' || city) {
+      const from = city ? citySlug(city) : params.get('from')
+      const suffix =
+        from && cities.some((name) => citySlug(name) === from)
+          ? '?from=' + encodeURIComponent(from)
+          : ''
+      navigate(eventPath(choice).slice(1) + suffix, !!featured)
+      return
+    }
     const q = new URLSearchParams(params.toString())
     q.set('event', event.id)
     q.set('session', slot.id)
     navigate('?' + q.toString(), !!featured)
   }
   function update(f: Filters) {
+    if (city && f.city !== city) navigate('?view=search')
     setFilters(f)
     limit(8)
   }
@@ -200,6 +260,12 @@ export default function Iventz({ events, activity, now, initialLatest = false }:
   }
   return (
     <>
+      {structured && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd(structured) }}
+        />
+      )}
       <header className="bar">
         <div className="nav-wrap">
           <Link href="/" className="brand" aria-label="Iventz home">
@@ -223,7 +289,7 @@ export default function Iventz({ events, activity, now, initialLatest = false }:
           </nav>
           <span className="location">
             <MapPin />
-            Linz
+            {city || featured?.city || 'Linz'}
           </span>
           <button className="primary add" disabled={restoring || failed} onClick={() => add()}>
             <Plus />
@@ -269,12 +335,17 @@ export default function Iventz({ events, activity, now, initialLatest = false }:
             </button>
           </p>
         )}
-        {params.has('event') ? (
+        {featured || requestedEvent ? (
           <div className="columns">
             <section>
               <button
                 className="back"
                 onClick={() => {
+                  if (direct) {
+                    const previous = cities.find((name) => citySlug(name) === params.get('from'))
+                    navigate(previous ? cityPath(previous).slice(1) : '', true)
+                    return
+                  }
                   const q = new URLSearchParams(params.toString())
                   q.delete('event')
                   q.delete('session')
@@ -345,55 +416,70 @@ export default function Iventz({ events, activity, now, initialLatest = false }:
         ) : (
           <>
             {view === 'search' ? (
-              <SearchPanel filters={filters} set={update} today={today} events={events} />
+              <SearchPanel
+                filters={currentFilters}
+                set={update}
+                today={today}
+                events={events}
+                city={city}
+              />
             ) : (
-              <div className="feed-switch">
-                {restoring ? (
-                  <span className="skeleton feed-tab-skeleton" aria-hidden="true" />
-                ) : (
+              <div className="feed-heading">
+                <h1 className="sr-only">Upcoming events in Linz and across Austria</h1>
+                <div className="feed-switch">
+                  {restoring ? (
+                    <span className="skeleton feed-tab-skeleton" aria-hidden="true" />
+                  ) : (
+                    <button
+                      aria-pressed={!latest}
+                      onClick={() => {
+                        sort(false)
+                        rememberFeed(false)
+                        limit(8)
+                      }}
+                    >
+                      {interests.length ? 'For you' : 'Discover'}
+                    </button>
+                  )}
                   <button
-                    aria-pressed={!latest}
+                    aria-pressed={latest}
                     onClick={() => {
-                      sort(false)
-                      rememberFeed(false)
+                      sort(true)
+                      rememberFeed(true)
                       limit(8)
                     }}
                   >
-                    {interests.length ? 'For you' : 'Discover'}
+                    Latest
                   </button>
+                </div>
+                {cities.length > 0 && (
+                  <div className="city-links">
+                    <span>Events in</span>
+                    {cities.slice(0, 6).map((name) => (
+                      <Link key={name} href={cityPath(name)} prefetch={false}>
+                        {name}
+                      </Link>
+                    ))}
+                  </div>
                 )}
-                <button
-                  aria-pressed={latest}
-                  onClick={() => {
-                    sort(true)
-                    rememberFeed(true)
-                    limit(8)
-                  }}
-                >
-                  Latest
-                </button>
               </div>
             )}
             <div className="columns">
               <section
                 className={view === 'search' ? 'results' : 'stream'}
                 aria-label={view === 'search' ? 'Search results' : 'Community events'}
-                aria-busy={loadingFeed}
+                aria-busy={restoring}
               >
-                {loadingFeed ? (
-                  <FeedSkeleton />
-                ) : (
-                  visible
-                    .slice(0, count)
-                    .map((c) =>
-                      view === 'search' ? (
-                        <SearchResult key={c.slot.id} choice={c} actions={actions} />
-                      ) : (
-                        <Post key={c.event.id} choice={c} actions={actions} />
-                      ),
-                    )
-                )}
-                {!loadingFeed && !visible.length && (
+                {visible
+                  .slice(0, count)
+                  .map((c) =>
+                    view === 'search' ? (
+                      <SearchResult key={c.slot.id} choice={c} actions={actions} />
+                    ) : (
+                      <Post key={c.event.id} choice={c} actions={actions} />
+                    ),
+                  )}
+                {!restoring && !visible.length && (
                   <div className="empty">
                     <h2>{!events.length ? 'No events yet' : 'No events found'}</h2>
                     {!events.length && (
@@ -418,7 +504,7 @@ export default function Iventz({ events, activity, now, initialLatest = false }:
                     )}
                   </div>
                 )}
-                {!loadingFeed && visible.length > count && (
+                {visible.length > count && (
                   <button className="secondary more" onClick={() => limit(count + 8)}>
                     Show more events
                   </button>

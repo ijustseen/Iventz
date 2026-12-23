@@ -35,7 +35,10 @@ test('before session restoration there are no guest prompts or guesses about per
   }
   assert.match(feed, /Latest/)
   assert.match(calendar, /My calendar/)
-  assert.doesNotMatch(feed, /class="event-title"/)
+  assert.match(feed, /class="event-title"/)
+  assert.match(feed, /href="\/events\/computer-vision-lab-/)
+  assert.match(feed, /class="reactions" aria-hidden="true"/)
+  assert.doesNotMatch(feed, /aria-label="Like |Write a comment/)
 })
 
 test('search results and public event details are readable while reactions and comments load', () => {

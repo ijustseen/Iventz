@@ -198,6 +198,8 @@ nav button[aria-current]:after {
 }
 .location {
   margin-left: auto;
+  max-width: 15ch;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -275,11 +277,42 @@ footer {
   flex-direction: column;
   gap: 16px;
 }
+.feed-heading,
+.city-links,
+.session-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.feed-heading {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.city-links,
+.session-links {
+  font-size: 13px;
+  color: var(--soft);
+}
+.city-links a,
+.session-links a {
+  color: var(--brand);
+  font-weight: 570;
+  background: var(--tint);
+  padding: 6px 11px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+}
+.city-links a:hover,
+.session-links a:hover,
+.session-links a[aria-current] {
+  color: var(--on);
+  background: var(--brand);
+}
 .feed-switch {
   display: flex;
   align-items: center;
   gap: 20px;
-  margin-bottom: 18px;
   min-height: 30px;
 }
 .feed-switch button {
@@ -375,7 +408,7 @@ footer {
   overflow: hidden;
   align-items: stretch;
 }
-button.feature:hover {
+a.feature:hover {
   border-color: color-mix(in srgb, var(--brand) 55%, var(--line));
 }
 .cover {
@@ -849,6 +882,7 @@ input[type='checkbox'] {
 }
 .result-open {
   display: grid;
+  align-items: center;
   grid-template-columns: 46px 84px minmax(0, 1fr);
   gap: 14px;
   width: 100%;
@@ -1272,8 +1306,10 @@ body:has(dialog[open]) {
   .user {
     font-size: 13px;
   }
-  .feed-switch {
+  .feed-heading {
     margin-bottom: 12px;
+  }
+  .feed-switch {
     gap: 15px;
   }
   .feed-switch button[aria-pressed='true'] {

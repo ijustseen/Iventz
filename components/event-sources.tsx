@@ -14,7 +14,7 @@ export function EventSources({
     <div className="event-sources">
       <strong>{urls.length === 1 ? 'Original event' : 'Event sources'}</strong>
       {urls.map((url) => (
-        <a key={url} target="_blank" rel="noopener noreferrer" href={url}>
+        <a key={url} target="_blank" rel="ugc nofollow noopener noreferrer" href={url}>
           {new URL(url).hostname.replace(/^www\./, '')}
           {url === deadlineSource && <span>Deadline</span>}
           <ExternalLink size={13} />

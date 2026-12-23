@@ -17,7 +17,7 @@ import { Avatar, Cover } from './art'
 import { ReactionsSkeleton } from './skeletons'
 import { EventSources } from './event-sources'
 import { SharePost } from './share-post'
-import { reportPath } from '@/lib/contact'
+import { ReportContent } from './report'
 import { photoSrc } from '@/lib/profile-media'
 import { cityPath, citySlug, eventPath } from '@/lib/discovery'
 
@@ -204,13 +204,12 @@ function Thread({
             )}
             {c.body} <time>{relative(c.created, now)}</time>
             {!c.mine && event.origin === 'community' && (
-              <a
+              <ReportContent
+                account={account}
                 className="report-comment"
-                href={reportPath({ event: event.id, comment: c.id })}
-                aria-label={'Report comment by ' + c.author}
-              >
-                Report
-              </a>
+                target={{ event: event.id, comment: c.id }}
+                label={'Report comment by ' + c.author}
+              />
             )}
           </p>
           {c.mine && (
@@ -354,13 +353,12 @@ export function Post({
       <div className="post-attribution">
         <Credit event={event} />
         {event.origin === 'community' && (
-          <a
+          <ReportContent
+            account={actions.account}
             className="report-post"
-            href={reportPath({ event: event.id })}
-            aria-label={'Report event ' + event.title}
-          >
-            Report
-          </a>
+            target={{ event: event.id }}
+            label={'Report event ' + event.title}
+          />
         )}
       </div>
       {detail && (

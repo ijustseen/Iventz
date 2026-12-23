@@ -2328,3 +2328,93 @@ img.profile-banner {
   margin: 2px 0 0;
   font-size: 13px;
 }
+button:is(.report-post, .report-comment) {
+  padding: 0;
+  min-height: 0;
+  background: none;
+  border: 0;
+  font-weight: inherit;
+  cursor: pointer;
+}
+.report-form a,
+.reported-links a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.moderation-link {
+  align-self: flex-start;
+  margin: 12px 0 0;
+}
+.moderation {
+  width: min(760px, 100% - 32px);
+  margin-inline: auto;
+  padding-block: 32px 56px;
+}
+.moderation-head h1 {
+  font-size: 26px;
+}
+.report-card {
+  padding: 18px;
+  gap: 14px;
+}
+.report-meta,
+.report-actions,
+.reported-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.report-meta .tag {
+  margin-left: 0;
+}
+.report-meta .report-status {
+  margin-left: auto;
+}
+.report-status.open {
+  background: var(--tint);
+  color: var(--brand);
+}
+.report-details,
+.reported-text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.reported {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--wash);
+}
+.reported.is-hidden {
+  border-style: dashed;
+}
+.reported h2 {
+  font-size: 17px;
+}
+.reported-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.audit-trail {
+  list-style: none;
+  margin: 0;
+  padding: 6px 18px;
+}
+.audit-trail li {
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.audit-trail li + li {
+  border-top: 1px solid var(--line);
+}
+.audit-trail time {
+  color: var(--soft);
+  font-size: 12px;
+}

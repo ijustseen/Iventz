@@ -29,6 +29,7 @@ import { submissionStatus } from './submission'
 import { FeedSkeleton } from './skeletons'
 import { AccountPrivacy } from './account-privacy'
 import { reportPath } from '@/lib/contact'
+import { ModerationLink } from './report'
 import { photoSrc } from '@/lib/profile-media'
 import { Banner } from './profile-media'
 import { ProfileBadges } from './badges'
@@ -380,6 +381,7 @@ export default function ProfilePage(props: Props) {
     <div className="columns profile-page">
       <div className="min-w-0">
         <Header card={profile} actions={actions} edit={edit} posts={posts} />
+        <ModerationLink account={account} />
         <div className="profile-tabs" role="group" aria-label="My activity">
           {tabs.map(([id, title]) => (
             <button key={id} aria-pressed={current === id} onClick={() => switchTo(id)}>

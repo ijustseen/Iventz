@@ -113,6 +113,7 @@ test('choices drop unsafe, restricted and repeated links', () => {
       'https://127.0.0.1/a',
       'javascript:alert(1)',
       'https://www.eventbrite.at/e/1',
+      '/events#1',
       '/events/1',
       '/events/1',
     ].map(event),

@@ -243,6 +243,8 @@ function structured(event: RecordData): Extracted {
 
 function several(events: RecordData[], pageUrl?: string): Extracted {
   const choices = new Map<string, ImportChoice>()
+  // The loader ignores fragments, so such a link would open the same list again.
+  const page = pageUrl?.split('#')[0]
   for (const event of events) {
     const href = typeof event.url === 'string' ? URL.parse(event.url, pageUrl)?.href : null
     const url = href && publicLink(href)
@@ -250,7 +252,14 @@ function several(events: RecordData[], pageUrl?: string): Extracted {
     const start = typeof event.startDate === 'string' ? event.startDate : ''
     const time = instant(start)
     const day = time ? dayKey(time) : (start.match(/^\d{4}-\d\d-\d\d/)?.[0] ?? '')
-    if (url && url !== pageUrl && !assistedSource(url) && title && day && !choices.has(url))
+    if (
+      url &&
+      url.split('#')[0] !== page &&
+      !assistedSource(url) &&
+      title &&
+      day &&
+      !choices.has(url)
+    )
       choices.set(url, { url, title, day })
   }
   return { reason: 'multiple_events', ...(choices.size ? { choices: [...choices.values()] } : {}) }

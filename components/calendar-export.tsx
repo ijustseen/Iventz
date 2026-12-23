@@ -10,6 +10,7 @@ function ExportDialog({ items, close }: { items: Plan[]; close: () => void }) {
   const [db] = useState(browserDatabase)
   // undefined while loading, null when the member has no subscription link.
   const [token, setToken] = useState<string | null>()
+  const [unknown, setUnknown] = useState(false)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<'copied' | 'manual' | 'failed' | null>(null)
   const field = useRef<HTMLInputElement>(null)
@@ -18,7 +19,7 @@ function ExportDialog({ items, close }: { items: Plan[]; close: () => void }) {
     let current = true
     readFeed(db).then(
       (value) => current && setToken(value),
-      () => current && (setToken(null), setStatus('failed')),
+      () => current && setUnknown(true),
     )
     return () => {
       current = false
@@ -68,6 +69,12 @@ function ExportDialog({ items, close }: { items: Plan[]; close: () => void }) {
           <p>
             A subscription link needs an Iventz account. In this demo your plans stay in this
             browser, so you can download them as a file instead.
+          </p>
+        ) : unknown ? (
+          // Without knowing whether a link exists, offering to create one could replace it.
+          <p role="alert">
+            Couldn’t load your calendar link. Check your connection, then close and reopen this
+            window.
           </p>
         ) : token === undefined ? (
           <p role="status">Loading your calendar link…</p>

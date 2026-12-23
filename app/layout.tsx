@@ -35,7 +35,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             ))}
             <CookieSettingsButton />
           </div>
-          <p>
+          <p className="site-footer-about">
             Iventz is a free community platform for finding and sharing public events. Browse the
             feed without an account, check registration deadlines and keep your plans in a private
             calendar.

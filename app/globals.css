@@ -1680,7 +1680,7 @@ body:has(dialog[open]) {
   padding: 22px 5% 28px;
   background: var(--paper);
 }
-.site-footer p {
+.site-footer-about {
   max-width: 620px;
   margin: 0 auto 8px;
 }

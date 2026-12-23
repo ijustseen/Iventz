@@ -47,6 +47,14 @@ export function listingAt(events: Listing[], now: number, path: string) {
   return listings(events, now).find((scope) => listingPath(scope) === path)
 }
 
+// Short name of the list a visitor came from, kept in the event link as ?from=.
+export const listingKey = (scope: Scope) =>
+  scope.topic ? listingPath(scope).slice('/events/'.length) : citySlug(scope.city ?? '')
+
+export function listingByKey(events: Listing[], now: number, key: string | null) {
+  return key ? listings(events, now).find((scope) => listingKey(scope) === key) : undefined
+}
+
 const label = (topic: string) => (/^startups$/i.test(topic) ? 'Startup' : topic) + ' events'
 
 export function listingHeading({ topic, city }: Scope) {

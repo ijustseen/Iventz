@@ -10,7 +10,6 @@ import { siteTitle } from '@/lib/site'
 import { eventTitle } from '@/lib/share'
 import {
   cityPath,
-  citySlug,
   eventBySlug,
   eventCities,
   eventPath,
@@ -19,8 +18,10 @@ import {
 } from '@/lib/discovery'
 import {
   listingAt,
+  listingByKey,
   listingHeading,
   listingIntro,
+  listingKey,
   listingPath,
   listingSchemaData,
   listingTitle,
@@ -76,7 +77,6 @@ export default function Iventz({
   const path = usePathname() ?? '/'
   const cities = useMemo(() => eventCities(events, now), [events, now])
   const scope = useMemo(() => listingAt(events, now, path), [events, now, path])
-  const city = scope?.topic ? undefined : scope?.city
   const direct =
     path.startsWith('/events/') && !scope ? eventBySlug(events, path.split('/').pop()!) : undefined
   const view = scope ? 'search' : direct ? 'feed' : (params.get('view') ?? 'feed')
@@ -202,11 +202,8 @@ export default function Iventz({
   function open(choice: Choice) {
     const { event, slot } = choice
     if (view === 'feed' || scope) {
-      const from = city ? citySlug(city) : params.get('from')
-      const suffix =
-        from && cities.some((name) => citySlug(name) === from)
-          ? '?from=' + encodeURIComponent(from)
-          : ''
+      const origin = scope ?? listingByKey(events, now, params.get('from'))
+      const suffix = origin ? '?from=' + listingKey(origin) : ''
       navigate(eventPath(choice).slice(1) + suffix, !!featured)
       return
     }
@@ -311,7 +308,7 @@ export default function Iventz({
           </nav>
           <span className="location">
             <MapPin />
-            {city || featured?.city || 'Linz'}
+            {scope?.city || featured?.city || 'Linz'}
           </span>
           <button className="primary add" disabled={restoring || failed} onClick={() => add()}>
             <Plus />
@@ -364,8 +361,8 @@ export default function Iventz({
                 className="back"
                 onClick={() => {
                   if (direct) {
-                    const previous = cities.find((name) => citySlug(name) === params.get('from'))
-                    navigate(previous ? cityPath(previous).slice(1) : '', true)
+                    const previous = listingByKey(events, now, params.get('from'))
+                    navigate(previous ? listingPath(previous).slice(1) : '', true)
                     return
                   }
                   const q = new URLSearchParams(params.toString())

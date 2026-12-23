@@ -12,12 +12,15 @@ import { samples } from '../lib/samples'
 import { eventImagePath, eventPath, eventSchemaData } from '../lib/discovery'
 import {
   listingAt,
+  listingByKey,
+  listingKey,
   listingEvents,
   listingPath,
   minListing,
   relatedListings,
   topicListings,
 } from '../lib/listings'
+import { returnPath } from '../lib/auth'
 import { eventCard, fit, homeCard, listingCard } from '../lib/og'
 import { listingMetadata, noIndex, origin, sitemapEntries } from '../lib/seo'
 import type { Listing } from '../lib/model'
@@ -48,7 +51,7 @@ function render(path: string) {
 }
 
 test('Event markup carries every property Google requires or recommends when the fact is known', () => {
-  const data = eventSchemaData(choice, origin, now)!
+  const data = eventSchemaData(choice, origin)!
   // https://developers.google.com/search/docs/appearance/structured-data/event
   for (const key of ['name', 'startDate', 'location'] as const) assert.ok(data[key], key)
   for (const key of [
@@ -73,31 +76,26 @@ test('Event markup carries every property Google requires or recommends when the
     url: lab.source,
     price: 0,
     priceCurrency: 'EUR',
-    availability: 'https://schema.org/InStock',
   })
   assert.equal(data.isAccessibleForFree, true)
   assert.deepEqual(data.organizer, { '@type': 'Organization', name: lab.organizer })
 })
 
-test('Event markup never guesses: unknown price, closed registration, foreign city, online', () => {
-  const unpriced = eventSchemaData({ ...choice, event: { ...lab, price: null } }, origin, now)!
+test('Event markup never guesses: unknown price, ticket availability, foreign city, online', () => {
+  const unpriced = eventSchemaData({ ...choice, event: { ...lab, price: null } }, origin)!
   assert.equal(unpriced.offers, undefined)
-  const closed = { ...choice.slot, due: '2027-01-09T12:00:00Z' }
-  assert.equal(
-    eventSchemaData({ event: lab, slot: closed }, origin, now)!.offers!.availability,
-    undefined,
-  )
-  const abroad = eventSchemaData({ ...choice, event: { ...lab, city: 'Munich' } }, origin, now)!
+  assert.doesNotMatch(JSON.stringify(eventSchemaData(choice, origin)), /availability/)
+  const abroad = eventSchemaData({ ...choice, event: { ...lab, city: 'Munich' } }, origin)!
   assert.deepEqual(abroad.location.address, {
     '@type': 'PostalAddress',
     addressLocality: 'Munich',
     addressCountry: undefined,
   })
-  const stream = eventSchemaData({ event: online, slot: online.slots[0] }, origin, now)!
+  const stream = eventSchemaData({ event: online, slot: online.slots[0] }, origin)!
   assert.equal(stream.eventAttendanceMode, 'https://schema.org/OnlineEventAttendanceMode')
   assert.deepEqual(stream.location, { '@type': 'VirtualLocation', url: online.source })
   for (const venue of ['TBA', ''])
-    assert.equal(eventSchemaData({ ...choice, event: { ...lab, venue } }, origin, now), null)
+    assert.equal(eventSchemaData({ ...choice, event: { ...lab, venue } }, origin), null)
 })
 
 test('topic pages exist only with enough upcoming events and are linked, canonical and in the sitemap', () => {
@@ -163,8 +161,35 @@ test('a topic page renders its own heading, results, links and list markup witho
     ],
   )
   assert.equal(render('/events/topic/ai')('h1').text(), 'AI events')
+  const streams = events.map((event) => ({ ...event, city: 'Online' }))
+  const feed = load(
+    renderToStaticMarkup(
+      createElement(
+        SearchParamsContext.Provider,
+        { value: new URLSearchParams() },
+        createElement(
+          PathnameContext.Provider,
+          { value: '/' },
+          createElement(Iventz, { events: streams, activity: {}, now }),
+        ),
+      ),
+    ),
+  )
+  assert.equal(feed('.city-links a[href="/events/topic/ai"]').length, 1)
   assert.equal(render('/')('a[href="/events/topic/ai"]').length, 1)
   assert.equal(render('/events/in/linz')('a[href="/events/topic/ai/in/linz"]').length, 1)
+})
+
+test('sign-in and the Back button return a visitor to the topic list', () => {
+  for (const path of ['/events/topic/ai', '/events/topic/ai/in/linz'])
+    assert.equal(returnPath(path + '?code=secret'), path)
+  for (const path of ['/events/topic/ai/in', '/events/topic/ai/../in/linz', '/events/topic/a/b/c'])
+    assert.equal(returnPath(path), '/')
+  for (const scope of [{ city: 'Linz' }, { topic: 'AI' }, { topic: 'AI', city: 'Linz' }])
+    assert.deepEqual(listingByKey(events, now, listingKey(scope)), scope)
+  assert.equal(listingKey({ city: 'Linz' }), 'linz')
+  for (const key of ['topic/music', 'graz', '', null])
+    assert.equal(listingByKey(events, now, key), undefined)
 })
 
 test('share pictures show public facts only and keep long text inside the frame', () => {

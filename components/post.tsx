@@ -1,5 +1,15 @@
 import { useState } from 'react'
-import { ArrowUp, Bookmark, Check, Clock3, Heart, MessageCircle, Plus, Trash2 } from 'lucide-react'
+import {
+  ArrowUp,
+  Bookmark,
+  CalendarPlus,
+  Check,
+  Clock3,
+  Heart,
+  MessageCircle,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import type { Account } from '@/lib/account'
 import {
   active,
@@ -20,6 +30,7 @@ import { SharePost } from './share-post'
 import { reportPath } from '@/lib/contact'
 import { photoSrc } from '@/lib/profile-media'
 import { cityPath, citySlug, eventPath } from '@/lib/discovery'
+import { eventFilePath } from '@/lib/ics'
 
 function eventClick(e: React.MouseEvent<HTMLAnchorElement>, actions: Actions, choice: Choice) {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented)
@@ -399,6 +410,9 @@ export function Post({
             <p>Fictional event for testing. No registration is available.</p>
           )}
           <p>Going adds this event to your calendar. Register with the organizer.</p>
+          <a className="link" href={eventFilePath(choice)}>
+            <CalendarPlus size={15} /> Add to calendar (.ics)
+          </a>
           {citySlug(event.city) && event.slots.some((s) => active(s, now)) && (
             <a className="link" href={cityPath(event.city)}>
               Events in {event.city}

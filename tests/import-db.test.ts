@@ -182,6 +182,14 @@ test('link imports require a server and user, preserve the sharer and recheck du
   assert.deepEqual((await db.query("select author from events where city='Salzburg'")).rows, [
     { author: 'Mira Novak' },
   ])
+  const calendar = await rpc('start', 'https://luma.com/club')
+  await rpc('finish', null, calendar.item.id, { reason: 'multiple_events' })
+  assert.equal((await rpc('start', calendar.item.url)).process, false)
+  for (let i = 0; i < 10; i++) {
+    assert.equal((await rpc('supplement', calendar.item.url)).process, true)
+    await rpc('finish', null, calendar.item.id, { reason: 'multiple_events' })
+  }
+  await assert.rejects(rpc('supplement', calendar.item.url), /rate_limit/)
   await db.exec(`set test.uid='${b}'`)
   for (let i = 0; i < 5; i++) await rpc('start', link + '-test-' + i)
   await assert.rejects(rpc('start', link + '-extra'), /rate_limit/)

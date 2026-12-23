@@ -309,6 +309,18 @@ export function AddDialog({
                       ))}
                     </>
                   )}
+                  {connected &&
+                    current.reason === 'multiple_events' &&
+                    !current.choices?.length &&
+                    !assistedSource(current.url) && (
+                      <button
+                        className="secondary"
+                        disabled={account.busy}
+                        onClick={() => processLink(current.url, current.note)}
+                      >
+                        Show events from this page
+                      </button>
+                    )}
                   {needsInput(current) && (
                     <form
                       className="stack"

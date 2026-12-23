@@ -12,6 +12,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "test": "node --import tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
     "test:linz": "python3 -B -m unittest discover -s tests",
     "typecheck": "next typegen && tsc --noEmit --tsBuildInfoFile .next/cache/typecheck.tsbuildinfo",
     "lint": "eslint app components lib scripts tests",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "latest",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22",
     "@types/react": "^19",

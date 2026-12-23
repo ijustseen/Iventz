@@ -4,7 +4,7 @@ export const operator = {
   location: 'Linz, Austria',
   email: 'anordgame@gmail.com',
 }
-export const updated = '22 December 2026'
+export const updated = '23 December 2026'
 export const policyLinks = [
   ['terms', 'Terms of Use'],
   ['privacy', 'Privacy Policy'],

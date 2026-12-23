@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { withSentryConfig } from '@sentry/nextjs/config'
 const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
@@ -25,4 +26,15 @@ const config: NextConfig = {
     ]
   },
 }
-export default config
+const sentryToken = process.env.SENTRY_AUTH_TOKEN
+// Without a DSN the build is untouched. Source maps are uploaded only with a token.
+export default process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? withSentryConfig(config, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT,
+      authToken: sentryToken,
+      silent: true,
+      telemetry: false,
+      sourcemaps: { disable: !sentryToken, deleteSourcemapsAfterUpload: true },
+    })
+  : config

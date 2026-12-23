@@ -184,6 +184,24 @@ export const policies: Record<PageName, Document> = {
               under Article 6(1)(f). Search and filter text is processed in your browser.
             </li>
             <li>
+              <strong>Error monitoring.</strong> When the site fails in your browser or on our
+              server, a technical report goes to Sentry. It holds the error text, code location,
+              page path without search or sign-in parameters, browser and system version, and the
+              recent technical steps before the failure. We remove email addresses, tokens, cookies,
+              form content and account identifiers before sending, do not ask Sentry to store your
+              IP address, and record no screen or session replay. Nothing is saved on your device
+              for this. We rely on our legitimate interest in a working and secure service under
+              Article 6(1)(f).
+            </li>
+            <li>
+              <strong>Anonymous statistics.</strong> Only if you allow it in Cookie settings, Vercel
+              Web Analytics and Speed Insights count page views and measure loading speed. They
+              receive the page path, referring site, browser, device type, system and country, and
+              set no cookies. Vercel derives a visitor hash from the request that resets daily and
+              is not stored in your browser. We see aggregated figures only and do not link them to
+              accounts. The legal basis is consent under Article 6(1)(a).
+            </li>
+            <li>
               <strong>Account and personal tools.</strong> We use your email, account identifier,
               session and sign-in information to authenticate you. Your profile, optional photos,
               interests, saves, likes and plans provide features you request under Article 6(1)(b).
@@ -211,9 +229,9 @@ export const policies: Record<PageName, Document> = {
             </li>
             <li>
               <strong>Optional choices.</strong> We rely on consent under Article 6(1)(a) for
-              remembering your feed order and optional AI processing of your own personal data in
-              pasted text. You may refuse or withdraw consent without affecting earlier lawful
-              processing.
+              remembering your feed order, anonymous statistics and optional AI processing of your
+              own personal data in pasted text. You may refuse or withdraw consent without affecting
+              earlier lawful processing.
             </li>
           </ul>
         </>,
@@ -312,7 +330,13 @@ export const policies: Record<PageName, Document> = {
             <li>
               When the site is served through{' '}
               <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, it handles connection,
-              delivery and security data. This can include processing in the US.
+              delivery and security data. With your permission it also provides Web Analytics and
+              Speed Insights. This can include processing in the US.
+            </li>
+            <li>
+              <a href="https://sentry.io/privacy/">Sentry</a> (Functional Software, Inc.) receives
+              error reports. We use its EU data region in Frankfurt. Sentry is a US company and may
+              access data from the US for support and security.
             </li>
           </ul>
           <p>
@@ -354,6 +378,10 @@ export const policies: Record<PageName, Document> = {
               logs and backups follow the relevant provider’s security and recovery schedules. A
               deleted record may remain in a restricted backup until it rotates out.
             </li>
+            <li>
+              Sentry deletes error reports after 90 days at most. Statistics contain no account data
+              and are kept in aggregated form for the period of our Vercel plan.
+            </li>
           </ul>
           <p>See the {cookies} for device storage periods and controls.</p>
         </>,
@@ -393,21 +421,23 @@ export const policies: Record<PageName, Document> = {
   },
   cookies: {
     intro:
-      'Iventz uses essential browser storage and one optional feed preference. We do not use advertising pixels, analytics cookies or third-party tracking scripts.',
+      'Iventz uses essential browser storage and one optional feed preference. With your permission we count visits anonymously, without cookies. We do not use advertising pixels, analytics cookies or cross-site tracking.',
     sections: [
       section(
         'choices',
         'Your choice',
         <>
           <p>
-            Essential storage supports the functions you request. The optional preference is off
-            until you choose “Allow preferences” or turn it on in Cookie settings. You can continue
-            browsing, sign in and use your calendar with essential storage only.
+            Essential storage supports the functions you request. The optional feed preference and
+            anonymous statistics are off until you allow them in the notice or turn them on
+            separately in Cookie settings. You can continue browsing, sign in and use your calendar
+            with essential storage only.
           </p>
           <p>
             Open <strong>Cookie settings</strong> in the footer to change your choice at any time.
             Selecting “Essential only” removes the feed cookie immediately. The current tab stays
-            open. Your next fresh visit uses the default order.
+            open. Your next fresh visit uses the default order. Turning off “Anonymous statistics”
+            stops measurement immediately.
           </p>
         </>,
       ),
@@ -418,8 +448,8 @@ export const policies: Record<PageName, Document> = {
           <dl className="storage-list">
             <dt>iventz_choice · Essential cookie</dt>
             <dd>
-              Remembers the version, your choice and its expiry for 180 days from your decision. It
-              contains no account identifier.
+              Remembers the version, your choices and their expiry for 180 days from your decision.
+              It contains no account identifier.
             </dd>
             <dt>iventz_feed · Optional cookie</dt>
             <dd>
@@ -445,6 +475,23 @@ export const policies: Record<PageName, Document> = {
               this browser until site data is cleared. Never enter private data in a shared demo.
             </dd>
           </dl>
+        </>,
+      ),
+      section(
+        'measurement',
+        'Statistics and error reports',
+        <>
+          <p>
+            <strong>Anonymous statistics are optional.</strong> While they are off, no measurement
+            script is loaded. When you allow them, Vercel Web Analytics and Speed Insights load a
+            script from this site and send page views and loading times. They store nothing in
+            cookies or local storage and do not follow you to other sites.
+          </p>
+          <p>
+            <strong>Error reports</strong> are sent to Sentry when something breaks. They use no
+            cookies or other device storage, so they have no switch here. The {privacy} explains
+            what a report contains and how to object.
+          </p>
         </>,
       ),
       section(

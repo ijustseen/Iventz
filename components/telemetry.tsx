@@ -1,0 +1,34 @@
+'use client'
+import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
+import { useEffect, useState } from 'react'
+import { safeUrl } from '@/lib/monitoring'
+import { consentEvent, readCookie, statisticsAllowed } from '@/lib/preferences'
+
+// Checked again for every event, so a withdrawal applies without a reload.
+function send<T extends { url: string }>(event: T) {
+  if (!statisticsAllowed(readCookie)) return null
+  const url = new URL(event.url, location.origin)
+  return { ...event, url: url.origin + safeUrl(url.pathname + url.search) }
+}
+
+// Nothing is loaded from Vercel until the visitor allows anonymous statistics.
+export function Telemetry() {
+  const [allowed, setAllowed] = useState(false)
+  useEffect(() => {
+    const sync = () => setAllowed(statisticsAllowed(readCookie))
+    const timer = setTimeout(sync, 0)
+    window.addEventListener(consentEvent, sync)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener(consentEvent, sync)
+    }
+  }, [])
+  if (!allowed) return null
+  return (
+    <>
+      <Analytics beforeSend={send} />
+      <SpeedInsights beforeSend={send} />
+    </>
+  )
+}

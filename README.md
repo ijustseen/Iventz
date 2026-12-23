@@ -61,6 +61,8 @@ npm run dev -- --port 3107
 5. Для [Google OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) создай в Google Cloud веб-клиент с адресом возврата `https://<project-ref>.supabase.co/auth/v1/callback`. У текущего проекта он равен `https://wyghswpvmdaxkquzuyql.supabase.co/auth/v1/callback`. Укажи ID и секрет только в настройках провайдера Google в Supabase. После включения провайдера задай `NEXT_PUBLIC_GOOGLE_AUTH=true` и перезапусти приложение. Секреты доступа к БД и OAuth не нужны приложению.
 6. Для Vercel задай те же публичные переменные и серверный `IVENTZ_IMPORT_TOKEN` до сборки, отдельно задай выбранные ключи моделей в нужной среде, укажи адрес сайта в Site URL и добавь его точный путь `/auth/callback` в список разрешённых URL. Без настроенной базы на Vercel можно явно включить режим примеров через `IVENTZ_PREVIEW=true`. Каталог из `.local` в этом режиме не используется.
 
+Мониторинг ошибок Sentry и статистика Vercel включаются отдельными переменными. Без них они не загружаются. Порядок настройки описан в [инструкции по мониторингу](docs/technical/MONITORING.md).
+
 ### Индексация событий
 
 Главная отдаёт ссылки на события в HTML до загрузки аккаунта. Из ленты можно открыть [Линц локально](http://127.0.0.1:3107/events/in/linz) или другой город с предстоящими встречами. В **Search** попробуй `KI Veranstaltungen in Linz` и `AI events in Linz`. Даты и заявки проверяются отдельно. У каждой даты есть своя ссылка в **Share**.

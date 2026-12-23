@@ -1,12 +1,14 @@
 import Link from 'next/link'
+import { requestDictionary } from '@/lib/i18n/server'
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { t } = await requestDictionary()
   return (
     <main id="main-content" className="empty justify-center">
-      <h1>Page not found</h1>
-      <p className="helper">This link may be outdated or incomplete.</p>
+      <h1>{t.errors.notFoundTitle}</h1>
+      <p className="helper">{t.errors.notFoundText}</p>
       <Link href="/" className="primary">
-        Back to Iventz
+        {t.common.backToIventz}
       </Link>
     </main>
   )

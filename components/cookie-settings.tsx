@@ -13,26 +13,32 @@ import {
   type Choice,
 } from '@/lib/preferences'
 import { Modal } from './dialogs'
+import { useI18n } from './i18n'
 
 function openSettings() {
   window.dispatchEvent(new Event('iventz:cookie-settings'))
 }
 
 export function CookieSettingsButton({ className }: { className?: string }) {
+  const { t } = useI18n()
   return (
     <button type="button" className={className} onClick={openSettings}>
-      <SlidersHorizontal size={15} /> Cookie settings
+      <SlidersHorizontal size={15} /> {t.cookies.settings}
     </button>
   )
 }
 
 export function CookieControls() {
+  const { t } = useI18n()
+  const x = t.cookies
   const path = usePathname()
   const [undecided, setUndecided] = useState(false)
   const [open, setOpen] = useState(false)
   const [allowed, allow] = useState(false)
   const [statistics, setStatistics] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<
+    '' | 'savedAll' | 'savedFeed' | 'savedStatistics' | 'savedEssential' | 'failed'
+  >('')
   useEffect(() => {
     function sync() {
       setUndecided(!decision(readCookie))
@@ -81,17 +87,17 @@ export function CookieControls() {
       saved
         ? choice === 'preferences'
           ? measure && statisticsEnabled
-            ? 'Feed preferences and anonymous statistics enabled.'
-            : 'Feed preferences enabled.'
+            ? 'savedAll'
+            : 'savedFeed'
           : measure && statisticsEnabled
-            ? 'Anonymous statistics enabled.'
-            : 'Only essential storage is active.'
-        : 'Could not save your choice. Check your browser’s cookie settings.',
+            ? 'savedStatistics'
+            : 'savedEssential'
+        : 'failed',
     )
   }
   const essential = (
     <button className="secondary" onClick={() => save('essential')}>
-      Essential only
+      {x.essentialOnly}
     </button>
   )
   return (
@@ -101,66 +107,54 @@ export function CookieControls() {
           <div>
             <h3 id="cookie-title">
               <Cookie size={19} />
-              Your cookie choices
+              {x.title}
             </h3>
             <p>
-              We use essential storage for sign-in and your cookie choice. With permission, we’ll
-              also remember your feed order for 180 days
-              {statisticsEnabled
-                ? ' and count visits anonymously, without cookies. No ads.'
-                : '. No ads or analytics.'}{' '}
-              Change this anytime in{' '}
+              {x.noticeStart}
+              {statisticsEnabled ? x.noticeStats : x.noticeNoStats} {x.change}
               <button type="button" onClick={openSettings}>
-                Cookie settings
+                {x.settings}
               </button>
-              . <Link href="/cookies">Cookie Policy</Link>
+              . <Link href="/cookies">{t.common.cookiePolicy}</Link>
             </p>
           </div>
           <div className="cookie-actions">
             {essential}
             <button className="secondary" onClick={() => save('preferences', true)}>
-              {statisticsEnabled ? 'Allow all' : 'Allow preferences'}
+              {statisticsEnabled ? x.allowAll : x.allowPreferences}
             </button>
           </div>
         </aside>
       )}
       {open && (
-        <Modal title="Cookie settings" close={() => setOpen(false)}>
+        <Modal title={x.settings} close={() => setOpen(false)}>
           <p className="helper">
-            Your choice applies to this browser for 180 days. You can change it at any time.{' '}
+            {x.applies}{' '}
             <Link className="link" href="/cookies" onClick={() => setOpen(false)}>
-              Read our Cookie Policy
+              {x.read}
             </Link>
           </p>
           <div className="cookie-line">
-            <h3>Essential storage</h3>
-            <strong>Always on</strong>
+            <h3>{x.essential}</h3>
+            <strong>{x.alwaysOn}</strong>
           </div>
-          <p className="helper">
-            Keeps you signed in when you request it and saves your privacy choice.
-          </p>
+          <p className="helper">{x.essentialHint}</p>
           <label className="cookie-line">
-            <strong>Remember feed order</strong>
+            <strong>{x.feed}</strong>
             <input type="checkbox" checked={allowed} onChange={(e) => allow(e.target.checked)} />
           </label>
-          <p className="helper">
-            Reopen Latest or your default feed on your next visit. Turning this off removes the
-            preference cookie. Iventz uses no advertising or analytics cookies.
-          </p>
+          <p className="helper">{x.feedHint}</p>
           {statisticsEnabled && (
             <>
               <label className="cookie-line">
-                <strong>Anonymous statistics</strong>
+                <strong>{x.statistics}</strong>
                 <input
                   type="checkbox"
                   checked={statistics}
                   onChange={(e) => setStatistics(e.target.checked)}
                 />
               </label>
-              <p className="helper">
-                Counts page views and loading speed with Vercel Web Analytics and Speed Insights. No
-                cookies, no advertising profile. Nothing is loaded while this is off.
-              </p>
+              <p className="helper">{x.statisticsHint}</p>
             </>
           )}
           <div className="cookie-actions">
@@ -169,14 +163,14 @@ export function CookieControls() {
               className="secondary"
               onClick={() => save(allowed ? 'preferences' : 'essential', statistics)}
             >
-              Save choices
+              {x.save}
             </button>
           </div>
         </Modal>
       )}
       {message && (
         <div role="status" className="toast cookie-result">
-          {message}
+          {x[message]}
         </div>
       )}
     </>

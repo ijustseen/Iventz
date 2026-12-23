@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { browserDatabase } from '@/lib/database'
 import { callbackPath, finishSignIn } from '@/lib/auth'
+import { useI18n } from '@/components/i18n'
 
 async function complete() {
   const url = new URL(location.href)
@@ -21,6 +22,7 @@ async function complete() {
 }
 
 export default function Callback() {
+  const { t } = useI18n()
   const exchange = useRef<Promise<boolean> | null>(null)
   const [failed, fail] = useState(false)
   useEffect(() => {
@@ -41,17 +43,14 @@ export default function Callback() {
         <h1>Iventz</h1>
         {failed ? (
           <>
-            <h2>Sign-in was not completed</h2>
-            <p>
-              Try signing in again. For email sign-in, open the newest link in the same browser
-              where you requested it.
-            </p>
+            <h2>{t.authCallback.failedTitle}</h2>
+            <p>{t.authCallback.failedText}</p>
             <Link className="primary" href="/">
-              Back to Iventz
+              {t.common.backToIventz}
             </Link>
           </>
         ) : (
-          <p>Signing you in…</p>
+          <p>{t.authCallback.working}</p>
         )}
       </div>
     </main>

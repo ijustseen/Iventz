@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { returnPath, signInError } from '../lib/auth'
+import { dictionaries } from '../lib/i18n'
 
 const event = 'e957f71a-7bee-44cc-9cc8-6ee2cd903dc6'
 const session = '74d1451c-19fa-450b-a465-f337ab13837e'
@@ -39,7 +40,9 @@ test('sign-in keeps the selected profile without carrying private tabs into shar
 })
 
 test('email errors distinguish delivery limits without exposing provider messages', () => {
-  assert.match(signInError('email_address_not_authorized'), /team/)
-  assert.match(signInError('over_email_send_rate_limit'), /wait/)
-  assert.doesNotMatch(signInError('private'), /private/)
+  const text = (code: string) => dictionaries.en.login[signInError(code)]
+  assert.match(text('email_address_not_authorized'), /team/)
+  assert.match(text('over_email_send_rate_limit'), /wait/)
+  assert.doesNotMatch(text('private'), /private/)
+  assert.match(dictionaries.de.login[signInError('over_email_send_rate_limit')], /warte/)
 })

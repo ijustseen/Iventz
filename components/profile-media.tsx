@@ -2,6 +2,7 @@ import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { Camera, ImagePlus, Minus, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { Avatar } from './art'
+import { useI18n } from './i18n'
 import {
   type PhotoCard,
   type PhotoKind,
@@ -78,6 +79,7 @@ export function PhotoEditor({
     kind.current = which
     input.current?.click()
   }
+  const { t } = useI18n()
   const source = (key: PhotoKind) =>
     edits[key] === undefined ? photoSrc(profile, key) : edits[key] || undefined
   const avatar = source('avatar'),
@@ -88,7 +90,7 @@ export function PhotoEditor({
         hidden
         ref={input}
         type="file"
-        aria-label="Choose a photo"
+        aria-label={t.photo.choose}
         accept="image/jpeg,image/png,image/webp"
         onChange={(e) => {
           const file = e.target.files?.[0]
@@ -100,12 +102,12 @@ export function PhotoEditor({
         <Banner src={cover} />
         <button type="button" className="change-cover" onClick={() => open('cover')}>
           <ImagePlus size={15} />
-          {cover ? 'Change cover' : 'Add cover'}
+          {cover ? t.photo.changeCover : t.photo.addCover}
         </button>
         <div className="edit-portrait">
           <button
             type="button"
-            aria-label={avatar ? 'Change avatar' : 'Add avatar'}
+            aria-label={avatar ? t.photo.changeAvatar : t.photo.addAvatar}
             onClick={() => open('avatar')}
           >
             <Avatar name={name} src={avatar} />
@@ -114,7 +116,7 @@ export function PhotoEditor({
             </span>
           </button>
           <button className="link" type="button" onClick={() => open('avatar')}>
-            {avatar ? 'Change photo' : 'Add profile photo'}
+            {avatar ? t.photo.changePhoto : t.photo.addPhoto}
           </button>
         </div>
       </div>
@@ -123,20 +125,18 @@ export function PhotoEditor({
           {avatar && (
             <button type="button" onClick={() => change({ ...edits, avatar: null })}>
               <Trash2 size={13} />
-              Remove photo
+              {t.photo.remove}
             </button>
           )}
           {cover && (
             <button type="button" onClick={() => change({ ...edits, cover: null })}>
               <RotateCcw size={13} />
-              Reset cover
+              {t.photo.resetCover}
             </button>
           )}
         </div>
       )}
-      <p className="helper mt-2">
-        Photos are public once saved. Choose a JPG, PNG or WebP up to 10 MB.
-      </p>
+      <p className="helper mt-2">{t.photo.hint}</p>
     </div>
   )
 }
@@ -160,7 +160,10 @@ export function PhotoCropper({
     undefined,
   )
   const [view, setView] = useState(centered)
-  const [error, setError] = useState('')
+  const { t } = useI18n()
+  const [error, setError] = useState<'' | 'wrongFile' | 'tooLarge' | 'unreadable' | 'resizeFailed'>(
+    '',
+  )
   useEffect(() => {
     let disposed = false
     let resource: ImageBitmap | undefined
@@ -169,21 +172,22 @@ export function PhotoCropper({
         !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
         file.size > 10 * 1024 * 1024
       )
-        throw Error('Choose a JPG, PNG or WebP file up to 10 MB.')
+        throw Error('wrongFile')
       const bitmap = await createImageBitmap(file)
       if (disposed) {
         bitmap.close()
         return
       }
       resource = bitmap
-      if (bitmap.width * bitmap.height > 32000000)
-        throw Error('Choose a photo under 32 megapixels.')
+      if (bitmap.width * bitmap.height > 32000000) throw Error('tooLarge')
       setImage(bitmap)
     }
     load().catch((e) => {
       if (!disposed)
         setError(
-          e instanceof DOMException ? 'Could not read this photo. Choose another file.' : e.message,
+          e instanceof Error && (e.message === 'wrongFile' || e.message === 'tooLarge')
+            ? e.message
+            : 'unreadable',
         )
     })
     return () => {
@@ -210,7 +214,7 @@ export function PhotoCropper({
         return
       }
     }
-    setError('Could not resize this image. Please choose another photo.')
+    setError('resizeFailed')
   }
 
   return (
@@ -222,7 +226,7 @@ export function PhotoCropper({
             width={size.width}
             height={size.height}
             tabIndex={0}
-            aria-label="Crop preview. Drag or use the arrow keys to reposition."
+            aria-label={t.photo.crop}
             ref={canvas}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId)
@@ -272,13 +276,13 @@ export function PhotoCropper({
             }}
           />
           <p className="helper">
-            Drag to reposition or use the arrow keys.
-            {kind === 'cover' && ' Keep the subject near the center for smaller screens.'}
+            {t.photo.drag}
+            {kind === 'cover' && t.photo.center}
           </p>
           <div className="crop-zoom">
             <Minus size={16} />
             <input
-              aria-label="Zoom"
+              aria-label={t.photo.zoom}
               type="range"
               min={1}
               max={4}
@@ -288,19 +292,19 @@ export function PhotoCropper({
             />
             <Plus size={16} />
             <button type="button" className="link" onClick={() => setView(centered)}>
-              Reset
+              {t.photo.reset}
             </button>
           </div>
         </>
       )}
-      {!image && !error && <p role="status">Reading photo…</p>}
-      {error && <p role="alert">{error}</p>}
+      {!image && !error && <p role="status">{t.photo.reading}</p>}
+      {error && <p role="alert">{t.photo[error]}</p>}
       <div className="crop-actions">
         <button type="button" className="secondary" onClick={cancel}>
-          Cancel
+          {t.common.cancel}
         </button>
         <button type="button" className="primary" disabled={!image} onClick={confirm}>
-          Use photo
+          {t.photo.use}
         </button>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { Award, Check, Compass, MapPinned, Heart, Layers, Sparkles } from 'lucid
 import { communityBadges } from '@/lib/badges'
 import type { Listing } from '@/lib/model'
 import { Modal } from './dialogs'
+import { useI18n } from './i18n'
 
 const icons = {
   first: Sparkles,
@@ -21,6 +22,8 @@ export function ProfileBadges({
   likes: number
   owner: boolean
 }) {
+  const { t } = useI18n()
+  const x = t.badges
   const [open, show] = useState(false)
   const badges = communityBadges(posts, likes)
   const earned = badges.filter((b) => b.value >= b.goal)
@@ -35,12 +38,12 @@ export function ProfileBadges({
               type="button"
               className={'badge badge-' + b.id}
               key={b.id}
-              title={b.rule}
+              title={x[b.id].rule}
               aria-haspopup="dialog"
               onClick={() => show(true)}
             >
               <Icon size={14} />
-              {b.name}
+              {x[b.id].name}
             </button>
           )
         })}
@@ -51,16 +54,13 @@ export function ProfileBadges({
             aria-haspopup="dialog"
             onClick={() => show(true)}
           >
-            <Award size={15} /> All badges · {earned.length}/{badges.length}
+            <Award size={15} /> {x.all} · {earned.length}/{badges.length}
           </button>
         )}
       </div>
       {open && (
-        <Modal title={owner ? 'My badges' : 'Community badges'} close={() => show(false)}>
-          <p className="helper">
-            Badges update with public posts and likes. Each event counts once, even if it has
-            several dates.
-          </p>
+        <Modal title={owner ? x.mine : x.community} close={() => show(false)}>
+          <p className="helper">{x.hint}</p>
           <ul className="badge-list">
             {(owner ? badges : earned).map((b) => {
               const Icon = icons[b.id]
@@ -72,10 +72,10 @@ export function ProfileBadges({
                   </span>
                   <div>
                     <div className="badge-heading">
-                      <strong>{b.name}</strong>
+                      <strong>{x[b.id].name}</strong>
                       {done ? (
                         <span>
-                          <Check size={14} /> Earned
+                          <Check size={14} /> {x.earned}
                         </span>
                       ) : (
                         <small>
@@ -83,8 +83,8 @@ export function ProfileBadges({
                         </small>
                       )}
                     </div>
-                    <p className="helper">{b.rule}</p>
-                    {!done && <progress aria-label={b.name} value={b.value} max={b.goal} />}
+                    <p className="helper">{x[b.id].rule}</p>
+                    {!done && <progress aria-label={x[b.id].name} value={b.value} max={b.goal} />}
                   </div>
                 </li>
               )

@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { ArrowLeft, CalendarDays, Compass, MapPin, Plus, Search, X } from 'lucide-react'
 import { useAccount } from '@/lib/account'
 import { rememberFeed } from '@/lib/preferences'
-import { siteTitle } from '@/lib/site'
 import { eventTitle } from '@/lib/share'
 import {
   cityPath,
@@ -43,6 +42,7 @@ import {
   type Submission,
 } from '@/lib/model'
 import { Avatar } from './art'
+import { useI18n } from './i18n'
 import { Post, SearchResult, type Actions } from './post'
 import { Calendar, Sidebar } from './calendar'
 import SearchPanel from './search'
@@ -60,9 +60,9 @@ type Props = {
 }
 type Dialog = 'login' | 'profile' | 'add' | null
 const tabs = [
-  ['feed', 'Feed', Compass],
-  ['search', 'Search', Search],
-  ['calendar', 'Calendar', CalendarDays],
+  ['feed', Compass],
+  ['search', Search],
+  ['calendar', CalendarDays],
 ] as const
 
 export default function Iventz({
@@ -72,6 +72,7 @@ export default function Iventz({
   initialLatest = false,
   siteOrigin,
 }: Props) {
+  const { locale, t } = useI18n()
   const account = useAccount(events, activity)
   const params = useSearchParams()
   const path = usePathname() ?? '/'
@@ -143,12 +144,12 @@ export default function Iventz({
   // History-based navigation doesn't rerun the server's generateMetadata.
   const pageTitle =
     featured && selected
-      ? eventTitle({ event: featured, slot: selected })
+      ? eventTitle({ event: featured, slot: selected }, locale)
       : scope
-        ? listingTitle(scope)
+        ? listingTitle(scope, locale)
         : view === 'search'
-          ? 'Search events in Austria · Iventz'
-          : siteTitle
+          ? t.meta.searchTitle
+          : t.meta.siteTitle
   useEffect(() => {
     document.title = pageTitle
   }, [pageTitle])
@@ -249,14 +250,8 @@ export default function Iventz({
         )
       if (await account.react(slot.id, kind)) {
         if (kind === 'going')
-          notify(
-            on
-              ? overlap
-                ? 'Added · Overlaps another event'
-                : 'Added to your calendar'
-              : 'Removed from your plans',
-          )
-        if (kind === 'save') notify(on ? 'Event saved' : 'Removed from saved events')
+          notify(on ? (overlap ? t.toast.addedOverlap : t.toast.added) : t.toast.removedPlan)
+        if (kind === 'save') notify(on ? t.toast.saved : t.toast.unsaved)
       }
     },
   }
@@ -287,22 +282,22 @@ export default function Iventz({
       )}
       <header className="bar">
         <div className="nav-wrap">
-          <Link href="/" className="brand" aria-label="Iventz home">
+          <Link href="/" className="brand" aria-label={t.common.home}>
             <svg aria-hidden viewBox="0 0 32 32" fill="currentColor">
               <path d="M3 10H10L15 24 11.9 30ZM12 10h7l3 7-4 8ZM23 2h7l-6 13-3.5-8Z" />
               <circle cx="6" cy="5" r="3" />
             </svg>
             Iventz
           </Link>
-          <nav aria-label="Main navigation">
-            {tabs.map(([id, title, Icon]) => (
+          <nav aria-label={t.nav.main}>
+            {tabs.map(([id, Icon]) => (
               <button
                 key={id}
                 aria-current={view === id ? 'page' : undefined}
                 onClick={() => tab(id)}
               >
                 <Icon />
-                {title}
+                {t.nav[id]}
               </button>
             ))}
           </nav>
@@ -312,21 +307,21 @@ export default function Iventz({
           </span>
           <button className="primary add" disabled={restoring || failed} onClick={() => add()}>
             <Plus />
-            Add event
+            {t.common.addEvent}
           </button>
           {restoring ? (
             <span className="user grid place-items-center" role="status">
-              <span className="sr-only">Loading your account</span>
+              <span className="sr-only">{t.nav.loadingAccount}</span>
               <span className="skeleton size-9" aria-hidden="true" />
             </span>
           ) : failed ? (
             <button className="user" onClick={account.retry}>
-              Retry
+              {t.common.retry}
             </button>
           ) : (
             <button
               className="user"
-              aria-label={logged ? 'Your profile' : 'Sign in'}
+              aria-label={logged ? t.nav.yourProfile : t.common.signIn}
               aria-current={
                 logged && view === 'profile' && member === null && !featured ? 'page' : undefined
               }
@@ -335,7 +330,7 @@ export default function Iventz({
               {logged ? (
                 <Avatar name={profile.alias} src={photoSrc(profile, 'avatar')} />
               ) : (
-                'Sign in'
+                t.common.signIn
               )}
             </button>
           )}
@@ -348,9 +343,9 @@ export default function Iventz({
       >
         {failed && (
           <p role="alert" className="mb-5">
-            Couldn’t load your account or event activity.{' '}
+            {t.nav.accountFailed}{' '}
             <button className="link" onClick={account.retry}>
-              Try again
+              {t.common.tryAgain}
             </button>
           </p>
         )}
@@ -372,7 +367,7 @@ export default function Iventz({
                 }}
               >
                 <ArrowLeft />
-                Back
+                {t.common.back}
               </button>
               {featured && selected ? (
                 <Post
@@ -382,7 +377,7 @@ export default function Iventz({
                   actions={actions}
                 />
               ) : (
-                <h2>Event unavailable</h2>
+                <h2>{t.feed.unavailable}</h2>
               )}
             </section>
             {rail}
@@ -391,7 +386,7 @@ export default function Iventz({
           restoring ? (
             <ProfileSkeleton />
           ) : failed && !member ? (
-            <h1>My profile</h1>
+            <h1>{t.common.myProfile}</h1>
           ) : (
             <ProfilePage
               events={events}
@@ -414,7 +409,7 @@ export default function Iventz({
           restoring ? (
             <CalendarSkeleton />
           ) : failed ? (
-            <h1>My calendar</h1>
+            <h1>{t.common.myCalendar}</h1>
           ) : logged ? (
             <Calendar
               items={items}
@@ -425,10 +420,10 @@ export default function Iventz({
             />
           ) : (
             <section className="empty">
-              <h1>My calendar</h1>
-              <p>Sign in to view your plans and deadlines.</p>
+              <h1>{t.common.myCalendar}</h1>
+              <p>{t.feed.calendarGuest}</p>
               <button className="primary" onClick={gate}>
-                Sign in
+                {t.common.signIn}
               </button>
             </section>
           )
@@ -440,13 +435,13 @@ export default function Iventz({
                 set={update}
                 today={today}
                 events={events}
-                heading={scope && listingHeading(scope)}
-                intro={scope && listingIntro(events, scope, now)}
+                heading={scope && listingHeading(scope, locale)}
+                intro={scope && listingIntro(events, scope, now, locale)}
                 links={scope && relatedListings(events, scope, now)}
               />
             ) : (
               <div className="feed-heading">
-                <h1 className="sr-only">Upcoming events in Linz and across Austria</h1>
+                <h1 className="sr-only">{t.feed.heading}</h1>
                 <div className="feed-switch">
                   {restoring ? (
                     <span className="skeleton feed-tab-skeleton" aria-hidden="true" />
@@ -459,7 +454,7 @@ export default function Iventz({
                         limit(8)
                       }}
                     >
-                      {interests.length ? 'For you' : 'Discover'}
+                      {interests.length ? t.feed.forYou : t.feed.discover}
                     </button>
                   )}
                   <button
@@ -470,12 +465,12 @@ export default function Iventz({
                       limit(8)
                     }}
                   >
-                    Latest
+                    {t.feed.latest}
                   </button>
                 </div>
                 {(cities.length > 0 || topicListings(events, now).length > 0) && (
                   <div className="city-links">
-                    {cities.length > 0 && <span>Events in</span>}
+                    {cities.length > 0 && <span>{t.feed.eventsIn}</span>}
                     {cities.slice(0, 6).map((name) => (
                       <Link key={name} href={cityPath(name)} prefetch={false}>
                         {name}
@@ -486,7 +481,7 @@ export default function Iventz({
                       .slice(0, 6)
                       .map((item) => (
                         <Link key={item.topic} href={listingPath(item)} prefetch={false}>
-                          {listingHeading(item)}
+                          {listingHeading(item, locale)}
                         </Link>
                       ))}
                   </div>
@@ -496,7 +491,7 @@ export default function Iventz({
             <div className="columns">
               <section
                 className={view === 'search' ? 'results' : 'stream'}
-                aria-label={view === 'search' ? 'Search results' : 'Community events'}
+                aria-label={view === 'search' ? t.feed.results : t.feed.community}
                 aria-busy={restoring}
               >
                 {visible
@@ -510,32 +505,30 @@ export default function Iventz({
                   )}
                 {!restoring && !visible.length && (
                   <div className="empty">
-                    <h2>{!events.length ? 'No events yet' : 'No events found'}</h2>
+                    <h2>{!events.length ? t.feed.none : t.feed.notFound}</h2>
                     {!events.length && (
                       <>
-                        <p className="helper">
-                          Share a meetup, workshop or conference with the community.
-                        </p>
+                        <p className="helper">{t.feed.shareFirst}</p>
                         <button
                           className="primary"
                           disabled={restoring || failed}
                           onClick={() => add()}
                         >
                           <Plus />
-                          Add the first event
+                          {t.feed.addFirst}
                         </button>
                       </>
                     )}
                     {view === 'search' && (
                       <button className="secondary" onClick={() => update(emptyFilters)}>
-                        Clear filters
+                        {t.feed.clearFilters}
                       </button>
                     )}
                   </div>
                 )}
                 {visible.length > count && (
                   <button className="secondary more" onClick={() => limit(count + 8)}>
-                    Show more events
+                    {t.feed.more}
                   </button>
                 )}
               </section>
@@ -551,7 +544,7 @@ export default function Iventz({
           close={() => show(null)}
           saved={() => {
             show(null)
-            notify('Profile updated')
+            notify(t.toast.profileUpdated)
           }}
           topics={[...new Set([...topics, ...events.map((e) => e.topic)])]}
         />
@@ -572,7 +565,7 @@ export default function Iventz({
         <div className="toast" role="status">
           {account.error || message}
           <button
-            aria-label="Dismiss"
+            aria-label={t.common.dismiss}
             onClick={() => {
               account.setError('')
               notify('')

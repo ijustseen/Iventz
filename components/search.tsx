@@ -3,6 +3,8 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { listingHeading, listingPath, type Scope } from '@/lib/listings'
 import { emptyFilters, shift, type Filters, type Listing } from '@/lib/model'
+import { topicName } from '@/lib/i18n'
+import { useI18n } from './i18n'
 
 export default function SearchPanel({
   events,
@@ -21,6 +23,7 @@ export default function SearchPanel({
   intro?: string
   links?: Scope[]
 }) {
+  const { locale, t } = useI18n()
   const [more, toggle] = useState(false)
   const patch = (update: Partial<Filters>) => set({ ...filters, ...update })
   const values = (key: 'city' | 'topic' | 'type') => [...new Set(events.map((e) => e[key]))]
@@ -37,7 +40,9 @@ export default function SearchPanel({
       {title}
       <select value={filters[key]} onChange={(e) => patch({ [key]: e.target.value })}>
         {['All', ...values(key)].map((v) => (
-          <option key={v}>{v}</option>
+          <option key={v} value={v}>
+            {v === 'All' ? t.common.all : v}
+          </option>
         ))}
       </select>
     </label>
@@ -48,12 +53,12 @@ export default function SearchPanel({
   return (
     <>
       <div className="head">
-        <h1>{heading ?? 'Search events'}</h1>
+        <h1>{heading ?? t.search.heading}</h1>
         <label className="search">
           <Search />
           <input
-            aria-label="Find an event"
-            placeholder="Try AI in Linz or a venue"
+            aria-label={t.search.find}
+            placeholder={t.search.placeholder}
             type="search"
             value={filters.q}
             onChange={(e) => patch({ q: e.target.value })}
@@ -62,19 +67,23 @@ export default function SearchPanel({
       </div>
       {intro && <p className="helper listing-intro">{intro}</p>}
       {links.length > 0 && (
-        <nav className="city-links listing-links" aria-label="Related event lists">
-          <span>Related</span>
+        <nav className="city-links listing-links" aria-label={t.search.relatedLabel}>
+          <span>{t.search.related}</span>
           {links.slice(0, 8).map((item) => (
             <Link key={listingPath(item)} href={listingPath(item)} prefetch={false}>
-              {listingHeading(item)}
+              {listingHeading(item, locale)}
             </Link>
           ))}
         </nav>
       )}
       <div className="chips">
-        {['All', ...values('topic')].map((t) => (
-          <button key={t} aria-pressed={filters.topic === t} onClick={() => patch({ topic: t })}>
-            {t}
+        {['All', ...values('topic')].map((topic) => (
+          <button
+            key={topic}
+            aria-pressed={filters.topic === topic}
+            onClick={() => patch({ topic })}
+          >
+            {topicName(topic, t)}
           </button>
         ))}
         <button
@@ -82,33 +91,39 @@ export default function SearchPanel({
           onClick={() => patch({ deadline: soon ? '' : today, dueBy: soon ? '' : deadline })}
         >
           <Clock3 />
-          Closing soon
+          {t.search.closingSoon}
         </button>
         <button aria-expanded={more} aria-pressed={more} onClick={() => toggle(!more)}>
           <SlidersHorizontal />
-          Filters
+          {t.search.filters}
         </button>
         {active && (
           <button className="link" onClick={() => set(emptyFilters)}>
-            Clear filters
+            {t.feed.clearFilters}
           </button>
         )}
       </div>
       {more && (
         <section className="panel filters">
-          {inputDate('date', 'Event from')}
-          {inputDate('until', 'Event through')}
-          {inputDate('deadline', 'Deadline from')}
-          {inputDate('dueBy', 'Deadline through')}
-          {select('city', 'Location')}
-          {select('type', 'Event type')}
+          {inputDate('date', t.search.eventFrom)}
+          {inputDate('until', t.search.eventThrough)}
+          {inputDate('deadline', t.search.deadlineFrom)}
+          {inputDate('dueBy', t.search.deadlineThrough)}
+          {select('city', t.search.location)}
+          {select('type', t.search.type)}
           <label>
-            Source
+            {t.search.source}
             <select value={filters.source} onChange={(e) => patch({ source: e.target.value })}>
-              <option>All</option>
+              <option value="All">{t.common.all}</option>
               {[...new Set(events.map((e) => e.origin))].map((o) => (
                 <option key={o} value={o}>
-                  {{ demo: 'Sample events', linz: 'Linz-Termine', community: 'Community' }[o]}
+                  {
+                    {
+                      demo: t.search.sourceDemo,
+                      linz: 'Linz-Termine',
+                      community: t.search.sourceCommunity,
+                    }[o]
+                  }
                 </option>
               ))}
             </select>
@@ -119,7 +134,7 @@ export default function SearchPanel({
               checked={filters.free}
               onChange={(e) => patch({ free: e.target.checked })}
             />
-            Free only
+            {t.search.freeOnly}
           </label>
         </section>
       )}

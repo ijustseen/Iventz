@@ -4,6 +4,7 @@ import CatalogView from '@/components/discovery'
 import { loadCatalog } from '@/lib/catalog'
 import { eventBySlug, eventPath } from '@/lib/discovery'
 import { eventMetadata } from '@/lib/seo'
+import { requestLocale } from '@/lib/i18n/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,7 +20,7 @@ const load = cache(async (slug: string) => {
 type Props = PageProps<'/events/[slug]'>
 export async function generateMetadata({ params }: Props) {
   const { choice, data } = await load((await params).slug)
-  return eventMetadata(choice, data.now)
+  return eventMetadata(choice, data.now, await requestLocale())
 }
 export default async function EventPage({ params }: Props) {
   const { data } = await load((await params).slug)

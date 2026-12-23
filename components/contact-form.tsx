@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import { ArrowRight, Copy, Mail } from 'lucide-react'
 import { draftMail, reportedLocation, topicFrom, topics, type Topic } from '@/lib/contact'
 import { operator } from '@/lib/site'
+import { useI18n } from './i18n'
 
 type FormState = { topic: Topic; url: string }
 const subscribe = () => () => {}
@@ -24,16 +25,15 @@ export function ContactForm() {
   return <Composer key={params.toString()} initial={initial} />
 }
 function Composer({ initial }: { initial: FormState }) {
+  const { t } = useI18n()
+  const x = t.contact
   const [topic, setTopic] = useState(initial.topic)
   const [draft, setDraft] = useState('')
   const [copied, notify] = useState('')
   const notice = topic === 'illegal' || topic === 'copyright'
   const report = notice || topic === 'report' || topic === 'correction'
   const account = topic === 'privacy' || topic === 'deletion'
-  const message =
-    topic === 'deletion'
-      ? 'Please close my Iventz account and erase my personal data. Please confirm when this is complete.'
-      : ''
+  const message = topic === 'deletion' ? x.deletionMessage : ''
   return (
     <form
       className="stack contact-form"
@@ -42,17 +42,17 @@ function Composer({ initial }: { initial: FormState }) {
         const form = new FormData(e.currentTarget)
         const field = (name: string) => String(form.get(name) ?? '').trim()
         const lines = [
-          field('name') ? 'Name or organization: ' + field('name') : '',
-          field('reply') ? 'Reply address: ' + field('reply') : '',
-          field('url') ? 'Page: ' + field('url') : '',
+          field('name') ? x.lineName + field('name') : '',
+          field('reply') ? x.lineReply + field('reply') : '',
+          field('url') ? x.linePage + field('url') : '',
           field('message'),
-          notice ? 'I believe in good faith that this notice is accurate and complete.' : '',
+          notice ? x.goodFaith : '',
         ]
         if (field('message')) setDraft(lines.filter(Boolean).join('\n\n'))
       }}
     >
       <label>
-        What do you need help with?
+        {x.question}
         <select
           value={topic}
           onChange={(e) => {
@@ -61,50 +61,29 @@ function Composer({ initial }: { initial: FormState }) {
             notify('')
           }}
         >
-          {Object.entries(topics).map(([k, v]) => (
+          {(Object.keys(topics) as Topic[]).map((k) => (
             <option key={k} value={k}>
-              {v}
+              {x.topics[k]}
             </option>
           ))}
         </select>
       </label>
       <div className="stack" hidden={!!draft} key={topic}>
-        {account && (
-          <p className="helper">
-            For an account request, send the email from the address you use for Iventz. We may need
-            to verify your identity.
-          </p>
-        )}
-        {topic === 'deletion' && (
-          <p className="helper">
-            Closing your account removes your profile, comments, reactions and submissions. Shared
-            event facts may remain without your name. Identify any personal notes or other details
-            you want removed.
-          </p>
-        )}
-        {topic === 'security' && (
-          <p className="helper">
-            Describe the affected feature and what you observed. Do not include credentials, private
-            records or exploit code.
-          </p>
-        )}
+        {account && <p className="helper">{x.accountHint}</p>}
+        {topic === 'deletion' && <p className="helper">{x.deletionHint}</p>}
+        {topic === 'security' && <p className="helper">{x.securityHint}</p>}
         {notice && (
           <>
+            <p className="helper">{x.noticeHint}</p>
             <p className="helper">
-              Identify the content, explain why you believe it is unlawful and state the relevant
-              country or rights. For copyright, identify the original work and your authority to
-              act.
-            </p>
-            <p className="helper">
-              For suspected sexual abuse or exploitation of children, use{' '}
+              {x.childBefore}
               <a href={'mailto:' + operator.email + '?subject=Iventz%20safety%20report'}>
-                direct email
-              </a>{' '}
-              without a name or contact details in the notice. Provide the location only. Never
-              attach or redistribute images.
+                {x.directEmail}
+              </a>
+              {x.childAfter}
             </p>
             <label>
-              Full name or organization
+              {x.name}
               <input
                 name="name"
                 autoComplete="name"
@@ -114,7 +93,7 @@ function Composer({ initial }: { initial: FormState }) {
               />
             </label>
             <label>
-              Reply email
+              {x.reply}
               <input
                 name="reply"
                 type="email"
@@ -127,7 +106,7 @@ function Composer({ initial }: { initial: FormState }) {
         )}
         {report && (
           <label>
-            Exact page URL
+            {x.url}
             <input
               name="url"
               type="url"
@@ -139,7 +118,7 @@ function Composer({ initial }: { initial: FormState }) {
           </label>
         )}
         <label>
-          {report ? 'What happened and what should change?' : 'Message'}
+          {report ? x.what : x.message}
           <textarea
             name="message"
             rows={5}
@@ -147,45 +126,40 @@ function Composer({ initial }: { initial: FormState }) {
             maxLength={4000}
             defaultValue={message}
             onChange={(e) =>
-              e.currentTarget.setCustomValidity(
-                e.target.value.trim() ? '' : 'Please enter a message.',
-              )
+              e.currentTarget.setCustomValidity(e.target.value.trim() ? '' : x.required)
             }
-            placeholder={
-              topic === 'appeal'
-                ? 'Include the decision and why it should be reviewed.'
-                : 'Include only the information needed to help you.'
-            }
+            placeholder={topic === 'appeal' ? x.appealPlaceholder : x.placeholder}
           />
         </label>
         {notice && (
           <label className="affirmation">
-            <input name="confirm" type="checkbox" required={!draft} />I believe in good faith that
-            this notice is accurate and complete.
+            <input name="confirm" type="checkbox" required={!draft} />
+            {x.goodFaith}
           </label>
         )}
         <p className="helper">
-          This form prepares a draft on your device. Nothing is sent until you send it from your
-          email app. <Link href="/privacy">Privacy Policy</Link>
+          {x.draftHint}
+          <Link href="/privacy">{t.common.privacyPolicy}</Link>
         </p>
         <button className="primary">
-          Review email <ArrowRight size={16} />
+          {x.review} <ArrowRight size={16} />
         </button>
       </div>
       {draft && (
         <>
           <p className="helper" role="status">
-            Ready for review. Send the message to <b>{operator.email}</b> from your email app. If
-            the draft is long or the app does not open, copy the text instead.
+            {x.readyBefore}
+            <b>{operator.email}</b>
+            {x.readyAfter}
           </p>
           <label>
-            Email preview
+            {x.preview}
             <textarea readOnly value={draft} rows={7} onFocus={(e) => e.target.select()} />
           </label>
           <div className="contact-actions">
-            <a className="primary" href={draftMail(topic, draft)}>
+            <a className="primary" href={draftMail(topic, draft, t)}>
               <Mail size={16} />
-              Open email app
+              {x.openApp}
             </a>
             <button
               className="secondary"
@@ -193,14 +167,14 @@ function Composer({ initial }: { initial: FormState }) {
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(draft)
-                  notify('Message copied.')
+                  notify(x.copied)
                 } catch {
-                  notify('Select the text above to copy it manually.')
+                  notify(x.copyManually)
                 }
               }}
             >
               <Copy size={16} />
-              Copy text
+              {x.copy}
             </button>
             <button
               className="link"
@@ -210,7 +184,7 @@ function Composer({ initial }: { initial: FormState }) {
                 notify('')
               }}
             >
-              Edit
+              {t.common.edit}
             </button>
           </div>
           <span role="status">{copied}</span>

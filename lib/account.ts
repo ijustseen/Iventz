@@ -20,6 +20,7 @@ import type {
   Flags,
   Supplement,
 } from './model'
+import { useI18n } from '@/components/i18n'
 
 type Discussions = Record<string, Reply[]>
 type Likes = Record<string, number>
@@ -44,6 +45,12 @@ const initial: State = { id: null, profile: empty, discussions: {}, likes: {}, m
 class ImportError extends Error {}
 
 export function useAccount(events: Listing[], activity: Record<string, Activity>) {
+  // Messages follow the interface language without restarting the account effects.
+  const texts = useI18n().t.account
+  const x = useRef(texts)
+  useEffect(() => {
+    x.current = texts
+  }, [texts])
   const [db] = useState(browserDatabase)
   const [account, setAccount] = useState<State>(initial)
   // Keep bylines current in the already loaded catalog, even after signing out.
@@ -67,7 +74,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
             setAccount({ ...initial, ...data, profile: { ...empty, ...data.profile } })
           }
         } catch {
-          setError('Browser storage is unavailable. Changes may not persist.')
+          setError(x.current.storage)
         }
         setStatus('ready')
       }, 0)
@@ -161,11 +168,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
       if (next) commit(next)
       return true
     } catch (error) {
-      setError(
-        error instanceof ImportError
-          ? error.message
-          : 'Could not save this change. Check your connection and try again.',
-      )
+      setError(error instanceof ImportError ? error.message : x.current.saveFailed)
       return false
     } finally {
       setBusy(false)
@@ -181,7 +184,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
       commit({ ...initial, ...data, id: 'demo', profile: { ...empty, ...data.profile } })
       return true
     } catch {
-      setError('Allow browser storage to use the demo account.')
+      setError(x.current.demoStorage)
       return false
     }
   }
@@ -299,7 +302,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
         const {
           data: { session },
         } = await db.auth.getSession()
-        if (!session) throw new ImportError('Sign in again to share an event.')
+        if (!session) throw new ImportError(x.current.signInAgain)
         const response = await fetch('/api/submissions', {
           method: 'POST',
           headers: {
@@ -311,15 +314,11 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
           ),
         })
         const json = await response.json()
-        if (response.status === 429)
-          throw new ImportError('Too many checks. Please try again in ten minutes.')
-        if (response.status === 400)
-          throw new ImportError('Check the link and event details and try again.')
-        if (response.status === 401) throw new ImportError('Sign in again to share an event.')
-        if (json.error === 'not_configured')
-          throw new ImportError('Link import is not configured yet.')
-        if (!response.ok || !json.item)
-          throw new ImportError('Could not check this link. Please try again.')
+        if (response.status === 429) throw new ImportError(x.current.tooMany)
+        if (response.status === 400) throw new ImportError(x.current.badRequest)
+        if (response.status === 401) throw new ImportError(x.current.signInAgain)
+        if (json.error === 'not_configured') throw new ImportError(x.current.notConfigured)
+        if (!response.ok || !json.item) throw new ImportError(x.current.checkFailed)
         row = json.item
       }
       result = row

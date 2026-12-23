@@ -3,6 +3,7 @@ import {
   cityFeed,
   dayKey,
   publicLink,
+  type ImportChoice,
   type ImportDraft,
   type ImportFields,
   type Listing,
@@ -12,6 +13,7 @@ import { findMatches, localModel, type Analysis } from './analyze'
 import {
   clean,
   dated,
+  extractCalendar,
   extractPage,
   extractPost,
   instant,
@@ -20,9 +22,10 @@ import {
 } from './extract'
 import type { Source } from './linz'
 import { providerClient } from './providers'
-import { loadPage } from './page'
+import { isCalendar } from './ical'
+import { isCalendarLink, loadPage } from './page'
 
-export type Review = Analysis & { fields?: ImportFields }
+export type Review = Analysis & { fields?: ImportFields; choices?: ImportChoice[] }
 function safeField(value: string, max: number) {
   const field = clean(value)
   return field.length <= max && !/[<>]/.test(field) ? field : ''
@@ -201,9 +204,37 @@ async function readSources(
   async function page(link: string): Promise<Extracted> {
     try {
       if (!publicLink(link) || assistedSource(link)) return { reason: 'needs_input' }
-      return extractPage(await read(link), link)
+      const content = await read(link)
+      if (isCalendarLink(new URL(link))) return extractCalendar(content, link)
+      const result = extractPage(content, link)
+      return result.fields && result.calendar && !result.fields.start
+        ? await withCalendar(result, result.calendar)
+        : result
     } catch {
       return { reason: 'needs_input' }
+    }
+  }
+  // A page template can break while its calendar copy still has exact times.
+  async function withCalendar(result: PageData, link: string): Promise<Extracted> {
+    const copy = await read(link).then(
+      (text) => extractCalendar(text, link),
+      () => null,
+    )
+    if (copy?.reason === 'check_facts') return copy
+    if (!copy?.fields || (result.day && copy.day !== result.day)) return result
+    const { title, venue, city, start, end } = copy.fields
+    const f = result.fields
+    return {
+      ...result,
+      day: copy.day,
+      fields: {
+        ...f,
+        title: title || f.title,
+        venue: f.venue || venue,
+        city: f.city || city,
+        start,
+        end,
+      },
     }
   }
   const confirmed = group && group.urls.includes(url) ? group : null
@@ -213,7 +244,7 @@ async function readSources(
   const responses = await Promise.all(urls.map(page))
   const primary = responses[urls.indexOf(url)]
   if (!primary?.fields && (!confirmed || primary?.reason !== 'needs_input'))
-    return { reason: primary?.reason ?? 'needs_input' } as const
+    return { reason: primary?.reason ?? 'needs_input', choices: primary?.choices } as const
   if (responses.some((p) => p.reason === 'check_facts')) return { reason: 'check_facts' } as const
   const pages: Entry[] = responses.flatMap((data, i) =>
     data.fields ? [{ url: urls[i], data }] : [],
@@ -278,11 +309,16 @@ export async function importEvent(
     return review
   }
   const post = extra && 'post' in extra ? extra : undefined
-  if (post) content = extractPost(post.post)
+  if (post) content = isCalendar(post.post) ? extractCalendar(post.post) : extractPost(post.post)
   else {
     if (assistedSource(url)) return { reason: 'needs_input' }
     const result = await readSources(url, read, group, extra && 'links' in extra ? extra.links : [])
-    if (!result.combined) return { reason: result.reason }
+    if (!result.combined) {
+      const today = dayKey(new Date(now).toISOString())
+      const choices = 'choices' in result ? result.choices : undefined
+      const upcoming = choices?.filter((c) => c.day >= today).slice(0, 20)
+      return { reason: result.reason, ...(upcoming?.length ? { choices: upcoming } : {}) }
+    }
     content = result.combined
     sources = result.sources
     deadlineURL = result.combined.deadline

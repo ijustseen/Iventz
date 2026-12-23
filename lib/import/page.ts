@@ -8,6 +8,21 @@ const agent = 'IventzBot'
 const redirects = [301, 302, 303, 307, 308]
 type Page = { status: number; body: string; location?: string }
 
+export function isCalendarLink(url: URL) {
+  return /\.ics$/i.test(url.pathname)
+}
+
+// Some sites, including Luma, send robots.txt without a content type. Its
+// rules still apply.
+export function expectedType(url: URL, robots: boolean, mime: string) {
+  if (robots)
+    return (
+      ['', 'text/plain'].includes(mime) || (url.pathname !== '/robots.txt' && mime === 'text/html')
+    )
+  if (isCalendarLink(url)) return mime === 'text/calendar'
+  return ['text/html', 'application/xhtml+xml'].includes(mime)
+}
+
 // Each request has its own TLS connection. Pin to one validated A record while
 // retaining the original hostname for Host, SNI and certificate verification.
 async function read(url: URL, robots: boolean, signal: AbortSignal): Promise<Page> {
@@ -28,7 +43,11 @@ async function read(url: URL, robots: boolean, signal: AbortSignal): Promise<Pag
         lookup: (_name, _opts, cb) => cb(null, addresses[0].address, 4),
         headers: {
           'User-Agent': agent + '/1.0',
-          Accept: robots ? 'text/plain' : 'text/html, application/xhtml+xml',
+          Accept: robots
+            ? 'text/plain'
+            : isCalendarLink(url)
+              ? 'text/calendar'
+              : 'text/html, application/xhtml+xml',
           'Accept-Encoding': 'identity',
         },
       },
@@ -43,9 +62,7 @@ async function read(url: URL, robots: boolean, signal: AbortSignal): Promise<Pag
         }
         const mime = (headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()
         if (
-          !(robots
-            ? mime === 'text/plain' || (url.pathname !== '/robots.txt' && mime === 'text/html')
-            : ['text/html', 'application/xhtml+xml'].includes(mime)) ||
+          !expectedType(url, robots, mime) ||
           (headers['content-encoding'] ?? 'identity') !== 'identity' ||
           (!robots &&
             /noindex|nosnippet|noarchive|none/i.test(String(headers['x-robots-tag'] ?? ''))) ||

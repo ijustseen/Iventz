@@ -291,6 +291,24 @@ export function AddDialog({
                           : (reasons[current.reason ?? ''] ??
                             'Saved for review. Check My submissions for updates.')}
                   </p>
+                  {!!current.choices?.length && (
+                    <>
+                      <p className="helper">
+                        This page lists several events. Choose one to check it.
+                      </p>
+                      {current.choices.map((c) => (
+                        <button
+                          key={c.url}
+                          className="secondary"
+                          disabled={account.busy}
+                          onClick={() => processLink(c.url, current.note)}
+                        >
+                          {c.title} · {label(c.day)}
+                          <ArrowRight />
+                        </button>
+                      ))}
+                    </>
+                  )}
                   {needsInput(current) && (
                     <form
                       className="stack"

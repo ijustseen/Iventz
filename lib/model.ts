@@ -95,6 +95,7 @@ export type ImportFields = {
 }
 export type Supplement =
   { post: string; allowAI?: boolean } | { details: ImportFields } | { links: string[] }
+export type ImportChoice = { url: string; title: string; day: string }
 export type Submission = {
   id: string
   url: string
@@ -103,6 +104,7 @@ export type Submission = {
   event_id?: string | null
   draft?: ImportDraft | null
   fields?: ImportFields
+  choices?: ImportChoice[]
   reason?: string | null
   candidates?: { id: string; title: string; reason: string }[]
 }
@@ -350,6 +352,7 @@ export function assistedSource(link: string) {
   if (/(^|\.)(linkedin\.com|lnkd\.in)$/.test(host)) return 'LinkedIn'
   if (/(^|\.)(instagram\.com|instagr\.am)$/.test(host)) return 'Instagram'
   if (/(^|\.)eventbrite\.(?:[a-z]{2,}|co\.[a-z]{2}|com\.[a-z]{2})$/.test(host)) return 'Eventbrite'
+  if (/(^|\.)(meetup\.com|meetu\.ps)$/.test(host)) return 'Meetup'
   if (
     /(^|\.)(facebook\.com|fb\.me|threads\.(net|com)|tiktok\.com|x\.com|twitter\.com|t\.co|t\.me)$/.test(
       host,
@@ -389,7 +392,7 @@ export function publicLink(value: string) {
     return null
   }
   if (
-    /(?:^|[\/#?&])(?:direct|inbox|messages|messaging|invite|joinchat|join|login|oauth|auth|reset-password|private|token|access_token|ticket|password|secret|signature)(?:[\/=?&#]|$)|\/\+[\w-]{6,}/i.test(
+    /(?:^|[\/#?&])(?:direct|inbox|messages|messaging|invite|joinchat|join|login|oauth|auth|reset-password|private|token|access_token|ticket|password|secret|signature)(?:[\/=?&#]|$)|\/\+[\w-]{6,}|\/private-[0-9a-f]{8,}/i.test(
       path,
     )
   )
@@ -431,6 +434,11 @@ export function publicLink(value: string) {
     url.hostname = 'www.linkedin.com'
     url.pathname = url.pathname.replace(/\/?$/, '/')
     url.hash = ''
+  }
+  if (/^(?:www\.)?(?:luma\.com|lu\.ma)$/.test(host)) {
+    url.hostname = 'luma.com'
+    url.pathname = url.pathname.replace(/\/+$/, '')
+    url.searchParams.delete('tk')
   }
   if (/^(www\.)?linztermine\.at$/.test(host) && /^\/event\/[0-9]{1,12}\/?$/.test(url.pathname)) {
     url.hostname = 'www.linztermine.at'

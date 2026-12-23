@@ -127,9 +127,10 @@ export async function POST(req: Request) {
     } catch {
       result = { reason: 'source_unavailable' }
     }
-    const { fields, ...analysis } = result
+    const { fields, choices, ...analysis } = result
     const { item } = await rpc({ action: 'finish', submission: started.item.id, analysis })
     if (item.status === 'pending' && fields) item.fields = fields
+    if (item.status === 'pending' && choices) item.choices = choices
     return reply({ item })
   } catch (error) {
     if (error instanceof Error && error.message === 'rate_limit')

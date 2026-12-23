@@ -1,7 +1,9 @@
 'use client'
 import { createContext, useContext, useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import { Languages } from 'lucide-react'
+import { connected } from '@/lib/database'
 import {
   defaultLocale,
   dictionaries,
@@ -12,28 +14,50 @@ import {
   type Locale,
 } from '@/lib/i18n'
 import { readCookie, writeCookie } from '@/lib/preferences'
+import { policyLinks } from '@/lib/site'
+import { CookieSettingsButton } from './cookie-settings'
 
-const LocaleContext = createContext<Locale>(defaultLocale)
+const LocaleContext = createContext<{ locale: Locale; setLocale: (next: Locale) => void }>({
+  locale: defaultLocale,
+  setLocale: () => {},
+})
 
+// The server chooses the first language. A later switch happens in the browser, so the
+// open event, filters and calendar keep their state instead of being loaded again.
 export function LocaleProvider({
-  locale,
+  locale: initial,
   children,
 }: {
   locale: Locale
   children: React.ReactNode
 }) {
-  return <LocaleContext.Provider value={locale}>{children}</LocaleContext.Provider>
+  const [locale, setLocale] = useState(initial)
+  useEffect(() => {
+    document.documentElement.lang = locale
+  }, [locale])
+  return <LocaleContext.Provider value={{ locale, setLocale }}>{children}</LocaleContext.Provider>
 }
 
 export function useI18n() {
-  const locale = useContext(LocaleContext)
+  const { locale } = useContext(LocaleContext)
   return { locale, t: dictionaries[locale] }
+}
+
+export function SkipLink() {
+  const { t } = useI18n()
+  return (
+    <a href="#main-content" className="skip-content">
+      {t.layout.skip}
+    </a>
+  )
 }
 
 // The cookie is written only on this explicit choice, so it needs no consent banner.
 export function LanguageSwitcher() {
-  const { locale, t } = useI18n()
+  const { locale, setLocale } = useContext(LocaleContext)
+  const t = dictionaries[locale]
   const router = useRouter()
+  const path = usePathname() ?? '/'
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (!failed) return
@@ -41,7 +65,6 @@ export function LanguageSwitcher() {
     return () => clearTimeout(timer)
   }, [failed])
   function choose(next: Locale) {
-    if (next === locale) return
     let saved = false
     try {
       writeCookie(localeCookie, next, localeMaxAge)
@@ -50,7 +73,10 @@ export function LanguageSwitcher() {
       /* Show a warning if the browser refuses storage. */
     }
     setFailed(!saved)
-    if (saved) router.refresh()
+    if (next === locale) return
+    setLocale(next)
+    // Legal, moderation and error pages have texts rendered on the server.
+    if (saved && path !== '/' && !path.startsWith('/events/')) router.refresh()
   }
   return (
     <>
@@ -74,5 +100,27 @@ export function LanguageSwitcher() {
         </div>
       )}
     </>
+  )
+}
+
+export function SiteFooter({ year }: { year: number }) {
+  const { t } = useI18n()
+  return (
+    <footer className="site-footer">
+      <div className="site-footer-links">
+        {policyLinks.map(([path]) => (
+          <Link key={path} href={'/' + path}>
+            {t.policy.titles[path]}
+          </Link>
+        ))}
+        <CookieSettingsButton />
+        <LanguageSwitcher />
+      </div>
+      <p className="site-footer-about">{t.layout.about}</p>
+      <p>
+        © {year} Iventz · {t.layout.place}
+        {!connected && t.layout.preview}
+      </p>
+    </footer>
   )
 }

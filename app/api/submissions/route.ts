@@ -68,7 +68,9 @@ async function body(req: Request) {
 
 export async function POST(req: Request) {
   const auth = req.headers.get('authorization')
-  if (!auth?.startsWith('Bearer ')) return reply({ error: 'sign_in' }, 401)
+  // Reject anything that cannot be a session JWT before it reaches the auth service.
+  if (!auth || !/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(auth) || auth.length > 4096)
+    return reply({ error: 'sign_in' }, 401)
   const key = process.env.IVENTZ_IMPORT_TOKEN
   if (!connected || !key) return reply({ error: 'not_configured' }, 503)
   const parsed = input.safeParse(await body(req).catch(() => null))

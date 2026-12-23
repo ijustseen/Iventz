@@ -10,15 +10,15 @@ import {
 } from './listings'
 import { active, type Choice, type Listing } from './model'
 import { eventTitle, postPreview } from './share'
-import { policyLinks, siteTitle } from './site'
+import { policyLinks } from './site'
+import { dictionaries, type Locale } from './i18n'
 
 // Never build canonical links from a request's Host or a Vercel branch URL.
 export const origin = new URL(process.env.IVENTZ_SITE_URL || 'https://iventz.vercel.app').origin
 export const indexable =
   connected && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production')
 export const noIndex = { index: false, follow: true }
-export const description =
-  'Find upcoming meetups, workshops and conferences in Linz, Salzburg and across Austria. Check dates, venues and registration deadlines on Iventz.'
+export const description = dictionaries.en.meta.description
 
 function metadata(path: string, title: string, description: string, publish = true): Metadata {
   const url = origin + path
@@ -32,24 +32,34 @@ function metadata(path: string, title: string, description: string, publish = tr
   }
 }
 
-export function homeMetadata(view?: string): Metadata {
-  if (view === 'search')
-    return metadata('/?view=search', 'Search events in Austria · Iventz', description, false)
+// Canonical links are the same in every language. Only the texts follow the visitor.
+export function homeMetadata(view?: string, locale: Locale = 'en'): Metadata {
+  const { meta } = dictionaries[locale]
+  if (view === 'search') return metadata('/?view=search', meta.searchTitle, meta.description, false)
   if (view && view !== 'feed') return { robots: noIndex }
-  return metadata('/', siteTitle, description)
+  return metadata('/', meta.siteTitle, meta.description)
 }
 
-export function listingMetadata(scope: Scope, events: Listing[], now: number) {
-  return metadata(listingPath(scope), listingTitle(scope), listingDescription(events, scope, now))
+export function listingMetadata(
+  scope: Scope,
+  events: Listing[],
+  now: number,
+  locale: Locale = 'en',
+) {
+  return metadata(
+    listingPath(scope),
+    listingTitle(scope, locale),
+    listingDescription(events, scope, now, locale),
+  )
 }
 
-export const cityMetadata = (city: string, events: Listing[], now: number) =>
-  listingMetadata({ city }, events, now)
+export const cityMetadata = (city: string, events: Listing[], now: number, locale: Locale = 'en') =>
+  listingMetadata({ city }, events, now, locale)
 
-export function eventMetadata(choice: Choice, now: number) {
+export function eventMetadata(choice: Choice, now: number, locale: Locale = 'en') {
   const { event, slot } = choice
-  const preview = postPreview(choice)
-  const title = eventTitle(choice)
+  const preview = postPreview(choice, locale)
+  const title = eventTitle(choice, locale)
   const summary = [preview.description, event.summary]
     .filter(Boolean)
     .join('. ')

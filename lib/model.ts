@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { dateLocales, dictionaries, type Locale } from './i18n'
 
 export const slotSchema = z.object({
   id: z.uuid(),
@@ -150,6 +151,7 @@ export function monthStart(day: string, shiftBy = 0) {
 export function label(
   day: string,
   kind: 'long' | 'short' | 'weekday' | 'month' | 'yearMonth' = 'long',
+  locale: Locale = 'en',
 ) {
   const options: Intl.DateTimeFormatOptions = {
     long: { weekday: 'short', day: 'numeric', month: 'short' },
@@ -158,32 +160,33 @@ export function label(
     month: { month: 'short' },
     yearMonth: { month: 'long', year: 'numeric' },
   }[kind] as Intl.DateTimeFormatOptions
-  return localDate(day).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options })
+  return localDate(day).toLocaleDateString(dateLocales[locale], { timeZone: 'UTC', ...options })
 }
-export function when(s: Slot, includeYear = false) {
+export function when(s: Slot, includeYear = false, locale: Locale = 'en') {
   return (
-    label(dayKey(s.start)) +
+    label(dayKey(s.start), 'long', locale) +
     (includeYear ? ' ' + dayKey(s.start).slice(0, 4) : '') +
     ' · ' +
     clock(s.start) +
     (s.end
       ? '–' +
-        (dayKey(s.end) !== dayKey(s.start) ? label(dayKey(s.end), 'short') + ' ' : '') +
+        (dayKey(s.end) !== dayKey(s.start) ? label(dayKey(s.end), 'short', locale) + ' ' : '') +
         clock(s.end)
       : '')
   )
 }
-export function relative(instant: string, now: number) {
+export function relative(instant: string, now: number, locale: Locale = 'en') {
   const n = Math.max(0, (now - Date.parse(instant)) / 60000)
+  const t = dictionaries[locale].time
   return n < 1
-    ? 'just now'
+    ? t.justNow
     : n < 60
-      ? Math.floor(n) + 'm ago'
+      ? t.minutes(Math.floor(n))
       : n < 1440
-        ? Math.floor(n / 60) + 'h ago'
+        ? t.hours(Math.floor(n / 60))
         : n < 2880
-          ? 'yesterday'
-          : label(dayKey(instant), 'short')
+          ? t.yesterday
+          : label(dayKey(instant), 'short', locale)
 }
 export const emptyFilters = {
   q: '',

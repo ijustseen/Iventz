@@ -4,10 +4,13 @@ import { Download, ShieldCheck } from 'lucide-react'
 import type { Account } from '@/lib/account'
 import { accountExport } from '@/lib/account-export'
 import { CookieSettingsButton } from './cookie-settings'
+import { useI18n } from './i18n'
 
 export function AccountPrivacy({ account }: { account: Account }) {
+  const { t } = useI18n()
+  const x = t.privacyPanel
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<'' | 'requested' | 'failed'>('')
   async function download() {
     if (!account.db || loading) return
     setLoading(true)
@@ -21,9 +24,9 @@ export function AccountPrivacy({ account }: { account: Account }) {
       anchor.download = 'iventz-data-' + records.exported_at.slice(0, 10) + '.json'
       anchor.click()
       setTimeout(() => URL.revokeObjectURL(href), 30000)
-      setMessage('Download requested. Keep this file private.')
+      setMessage('requested')
     } catch {
-      setMessage('Could not export your data. Check your connection or sign in again.')
+      setMessage('failed')
     } finally {
       setLoading(false)
     }
@@ -31,23 +34,23 @@ export function AccountPrivacy({ account }: { account: Account }) {
   return (
     <section className="panel privacy-panel">
       <div className="profile-heading">
-        <h3>Data &amp; privacy</h3>
+        <h3>{x.title}</h3>
         <ShieldCheck size={17} />
       </div>
       {account.db && (
         <>
           <button className="link" onClick={download} disabled={loading}>
             <Download size={15} />
-            {loading ? 'Preparing…' : 'Download my data'}
+            {loading ? x.preparing : x.download}
           </button>
           <p className="helper" role="status">
-            {message || 'Private JSON file with your profile, reactions, comments and submissions.'}
+            {message ? x[message] : x.hint}
           </p>
         </>
       )}
       <CookieSettingsButton className="link" />
-      <Link href="/privacy#rights">Your privacy rights</Link>
-      {account.db && <Link href="/contact?topic=deletion">Request account deletion</Link>}
+      <Link href="/privacy#rights">{x.rights}</Link>
+      {account.db && <Link href="/contact?topic=deletion">{x.deletion}</Link>}
     </section>
   )
 }

@@ -10,25 +10,30 @@ import {
   type Plan,
   type Choice,
 } from '@/lib/model'
+import type { Dictionary, Locale } from '@/lib/i18n'
 import { CalendarExport } from './calendar-export'
+import { useI18n } from './i18n'
 
 type Props = { items: Plan[]; today: string; open: (item: Choice) => void }
-const tag = (r: Plan) =>
+const tag = (r: Plan, t: Dictionary) =>
   r.kind === 'cancelled'
-    ? 'Cancelled'
+    ? t.common.cancelled
     : r.kind === 'deadline'
-      ? r.slot.due_label || (r.slot.kind === 'application' ? 'Apply by' : 'Register by')
+      ? r.slot.due_label || (r.slot.kind === 'application' ? t.common.applyBy : t.common.registerBy)
       : r.kind === 'saved'
-        ? 'Saved'
-        : 'Going'
+        ? t.calendar.saved
+        : t.calendar.going
+const weekdays = (locale: Locale) =>
+  Array.from({ length: 7 }, (_, i) => label('2024-01-0' + (i + 1), 'weekday', locale))
 function Agenda({ items, open }: { items: Plan[]; open: Props['open'] }) {
+  const { locale, t } = useI18n()
   return items.map((r) => (
     <button key={r.slot.id + r.kind} onClick={() => open(r)} className={'appt ' + r.kind}>
       <small>
-        {label(dayKey(r.date), 'short')} · {clock(r.date)} · {tag(r)}
+        {label(dayKey(r.date), 'short', locale)} · {clock(r.date)} · {tag(r, t)}
       </small>
       <b>{r.event.title}</b>
-      {r.conflict && <small className="warning">Overlaps another event</small>}
+      {r.conflict && <small className="warning">{t.calendar.overlap}</small>}
     </button>
   ))
 }
@@ -49,12 +54,13 @@ function Grid({
   mini?: boolean
   publicView?: boolean
 }) {
+  const { locale, t } = useI18n()
   const start = monthStart(month),
     last = shift(monthStart(start, 1), -1)
   const gap = (localDate(start).getUTCDay() + 6) % 7
   return (
     <div className="days">
-      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
+      {weekdays(locale).map((w) => (
         <span key={w}>{w}</span>
       ))}
       {Array.from({ length: gap }, (_, i) => (
@@ -67,9 +73,9 @@ function Grid({
           <button
             key={day}
             aria-label={
-              label(day) +
+              label(day, 'long', locale) +
               ' ' +
-              rows.map((r) => (publicView ? '' : tag(r) + ' ') + r.event.title).join(', ')
+              rows.map((r) => (publicView ? '' : tag(r, t) + ' ') + r.event.title).join(', ')
             }
             aria-current={day === today ? 'date' : undefined}
             aria-pressed={selected === day}
@@ -79,7 +85,7 @@ function Grid({
             {!mini &&
               rows.slice(0, 2).map((r) => (
                 <span key={r.slot.id + r.kind} className={'cell-tag ' + r.kind}>
-                  {r.kind === 'deadline' ? 'Due' : clock(r.date)} {r.event.title}
+                  {r.kind === 'deadline' ? t.calendar.due : clock(r.date)} {r.event.title}
                 </span>
               ))}
             {!mini && rows.length > 2 && <small>+{rows.length - 2}</small>}
@@ -103,11 +109,12 @@ export function Sidebar({
   now,
   signIn,
 }: Props & { go: (date?: string) => void; logged: boolean; now: number; signIn: () => void }) {
+  const { locale, t } = useI18n()
   const upcoming = items.filter((r) => r.kind !== 'saved' && Date.parse(r.date) >= now)
   return (
     <aside className="rail mini">
       <button className="rail-title" onClick={() => go()}>
-        {label(today, 'yearMonth')}
+        {label(today, 'yearMonth', locale)}
         <ArrowRight />
       </button>
       <Grid
@@ -119,15 +126,15 @@ export function Sidebar({
         publicView={!logged}
       />
       <div className="rail-sub">
-        <h3>{logged ? 'My plans' : 'Coming up'}</h3>
+        <h3>{logged ? t.calendar.myPlans : t.calendar.comingUp}</h3>
         <button className="link" onClick={() => go()}>
-          View all <ChevronRight size={15} />
+          {t.calendar.viewAll} <ChevronRight size={15} />
         </button>
       </div>
       {logged ? (
         <>
           <Agenda items={upcoming.slice(0, 4)} open={open} />
-          {!upcoming.length && <p className="meta">Choose Going to add your first plan.</p>}
+          {!upcoming.length && <p className="meta">{t.calendar.firstPlan}</p>}
         </>
       ) : (
         <>
@@ -135,14 +142,14 @@ export function Sidebar({
             {upcoming.slice(0, 3).map((r) => (
               <button key={r.slot.id} onClick={() => open(r)} className="appt">
                 <small>
-                  {label(dayKey(r.date), 'short')} · {clock(r.date)}
+                  {label(dayKey(r.date), 'short', locale)} · {clock(r.date)}
                 </small>
                 <b>{r.event.title}</b>
               </button>
             ))}
           </div>
           <button className="link sign" onClick={signIn}>
-            Sign in to plan your week <ArrowRight size={14} />
+            {t.calendar.signInToPlan} <ArrowRight size={14} />
           </button>
         </>
       )}
@@ -157,6 +164,7 @@ export function Calendar({
   initialDay,
   find,
 }: Props & { initialDay: string; find: () => void }) {
+  const { locale, t } = useI18n()
   const [month, setMonth] = useState(monthStart(initialDay || today))
   const [day, select] = useState(initialDay)
   const [filter, change] = useState('All')
@@ -181,32 +189,39 @@ export function Calendar({
   return (
     <div className={'calendar ' + (view ? (list ? 'list' : 'month') : 'auto')}>
       <div className="head">
-        <h1>My calendar</h1>
+        <h1>{t.common.myCalendar}</h1>
         <CalendarExport items={items} />
         <div className="chips view">
-          {['Month', 'List'].map((v) => (
+          {(['Month', 'List'] as const).map((v) => (
             <button
               key={v}
               className={v.toLowerCase()}
               aria-pressed={view === v}
               onClick={() => setView(v)}
             >
-              {v}
+              {v === 'Month' ? t.calendar.month : t.calendar.list}
             </button>
           ))}
         </div>
       </div>
       <div className="chips">
-        {['All', 'Plans', 'Deadlines', 'Saved'].map((f) => (
+        {(
+          [
+            ['All', t.common.all],
+            ['Plans', t.calendar.plans],
+            ['Deadlines', t.calendar.deadlines],
+            ['Saved', t.calendar.saved],
+          ] as const
+        ).map(([f, title]) => (
           <button key={f} aria-pressed={filter === f} onClick={() => change(f)}>
-            {f}
+            {title}
           </button>
         ))}
       </div>
       <div className="datebar">
-        <h2>{label(month, 'yearMonth')}</h2>
+        <h2>{label(month, 'yearMonth', locale)}</h2>
         <div className="flex items-center gap-1">
-          <button aria-label="Previous month" onClick={() => move(monthStart(month, -1))}>
+          <button aria-label={t.calendar.previous} onClick={() => move(monthStart(month, -1))}>
             <ChevronLeft />
           </button>
           <button
@@ -215,9 +230,9 @@ export function Calendar({
               select(today)
             }}
           >
-            Today
+            {t.calendar.today}
           </button>
-          <button aria-label="Next month" onClick={() => move(monthStart(month, 1))}>
+          <button aria-label={t.calendar.next} onClick={() => move(monthStart(month, 1))}>
             <ChevronRight />
           </button>
         </div>
@@ -232,27 +247,25 @@ export function Calendar({
         />
         <aside className="rail">
           <div className="rail-title">
-            <h3>{day ? label(day) : 'This month'}</h3>
+            <h3>{day ? label(day, 'long', locale) : t.calendar.thisMonth}</h3>
             {day && (
               <button className="link" onClick={() => select('')}>
-                Full month
+                {t.calendar.fullMonth}
               </button>
             )}
           </div>
           <Agenda items={visible} open={open} />
           {!visible.length && (
             <div className="empty">
-              <p>No plans for these dates</p>
+              <p>{t.calendar.empty}</p>
               <button className="secondary" onClick={find}>
-                Find an event
+                {t.calendar.find}
               </button>
             </div>
           )}
         </aside>
       </div>
-      <p className="helper">
-        Vienna time · Going reserves time in your calendar. Register with the organizer separately.
-      </p>
+      <p className="helper">{t.calendar.hint}</p>
     </div>
   )
 }

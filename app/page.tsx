@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { eventPath } from '@/lib/discovery'
 import { homeMetadata, noIndex } from '@/lib/seo'
+import { requestLocale } from '@/lib/i18n/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ searchParams }: PageProps<'/'>): Promis
     Array.isArray(view)
   )
     return { robots: noIndex }
-  return homeMetadata(view)
+  return homeMetadata(view, await requestLocale())
 }
 
 export default async function Home({ searchParams }: PageProps<'/'>) {

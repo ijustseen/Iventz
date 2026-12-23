@@ -4,32 +4,34 @@ import Link from 'next/link'
 import { ShieldCheck } from 'lucide-react'
 import type { Account } from '@/lib/account'
 import { reportPath } from '@/lib/contact'
-import { detailsLimit, isAdmin, reasons, sendReport, type Reason } from '@/lib/moderation'
+import { detailsLimit, isAdmin, reasonKeys, sendReport, type Reason } from '@/lib/moderation'
 import { Modal } from './dialogs'
+import { useI18n } from './i18n'
 
 type Target = { event: string; comment?: string }
 type Props = { account: Account; target: Target; className: string; label: string }
 
 // Signed-in members report to the moderation queue. Guests keep the email form.
 export function ReportContent({ account, target, className, label }: Props) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const { db } = account
   if (!db || !account.logged)
     return (
       <a className={className} href={reportPath(target)} aria-label={label}>
-        Report
+        {t.report.report}
       </a>
     )
   return (
     <>
       <button type="button" className={className} aria-label={label} onClick={() => setOpen(true)}>
-        Report
+        {t.report.report}
       </button>
       {open && (
         <ReportDialog
-          title={target.comment ? 'Report comment' : 'Report event'}
+          title={target.comment ? t.report.comment : t.report.event}
           contact={reportPath(target)}
-          send={(reason, details) => sendReport(db, target, reason, details)}
+          send={(reason, details) => sendReport(db, target, reason, details, t)}
           close={() => setOpen(false)}
         />
       )}
@@ -48,20 +50,22 @@ function ReportDialog({
   send: (reason: Reason, details: string) => Promise<void>
   close: () => void
 }) {
+  const { t } = useI18n()
+  const x = t.report
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
   const [error, setError] = useState('')
   if (state === 'sent')
     return (
-      <Modal title="Report sent" close={close}>
+      <Modal title={x.sent} close={close}>
         <p role="status">
-          Thank you. A moderator will review it under our{' '}
+          {x.thanksBefore}
           <a href="/guidelines" target="_blank" rel="noopener">
-            Community Guidelines
+            {t.common.communityGuidelines}
           </a>
-          .
+          {x.thanksAfter}
         </p>
         <button className="primary" onClick={close}>
-          Done
+          {t.common.done}
         </button>
       </Modal>
     )
@@ -84,27 +88,28 @@ function ReportDialog({
         }}
       >
         <label>
-          What is wrong?
+          {x.question}
           <select name="reason" defaultValue="spam">
-            {Object.entries(reasons).map(([key, text]) => (
+            {reasonKeys.map((key) => (
               <option key={key} value={key}>
-                {text}
+                {x.reasons[key]}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Details (optional)
+          {x.details}
           <textarea
             name="details"
             rows={4}
             maxLength={detailsLimit}
-            placeholder="Include only what a moderator needs to check this."
+            placeholder={x.detailsPlaceholder}
           />
         </label>
         <p className="helper">
-          Moderators see your public name with the report. For a legal notice or a copyright claim,
-          use the <a href={contact.replace('topic=report', 'topic=illegal')}>contact form</a>.
+          {x.hintBefore}
+          <a href={contact.replace('topic=report', 'topic=illegal')}>{x.contactForm}</a>
+          {x.hintAfter}
         </p>
         {error && (
           <p className="warning" role="alert">
@@ -112,7 +117,7 @@ function ReportDialog({
           </p>
         )}
         <button className="primary" disabled={state === 'sending'}>
-          {state === 'sending' ? 'Sending…' : 'Send report'}
+          {state === 'sending' ? t.common.sending : x.send}
         </button>
       </form>
     </Modal>
@@ -121,6 +126,7 @@ function ReportDialog({
 
 // A shortcut for admins. The database decides who is one and checks it again on every action.
 export function ModerationLink({ account }: { account: Account }) {
+  const { t } = useI18n()
   const { db, logged } = account
   const [admin, setAdmin] = useState(false)
   useEffect(() => {
@@ -139,7 +145,7 @@ export function ModerationLink({ account }: { account: Account }) {
   return (
     <Link className="secondary moderation-link" href="/admin">
       <ShieldCheck size={16} />
-      Moderation queue
+      {t.moderation.queue}
     </Link>
   )
 }

@@ -58,12 +58,12 @@ export function signInError(code?: string) {
   switch (code) {
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
-      return 'Too many attempts. Please wait before requesting another link.'
+      return 'rateLimit'
     case 'email_address_not_authorized':
-      return 'Email sign-in is currently limited to the Iventz development team.'
+      return 'notAuthorized'
     case 'email_address_invalid':
-      return 'Please check your email address and try again.'
+      return 'invalidEmail'
     default:
-      return 'Sign-in failed. Please try again later.'
+      return 'failed'
   }
 }

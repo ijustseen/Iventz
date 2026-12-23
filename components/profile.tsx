@@ -24,6 +24,8 @@ import {
   type Submission,
 } from '@/lib/model'
 import { Avatar } from './art'
+import { topicName } from '@/lib/i18n'
+import { useI18n } from './i18n'
 import { Post, SearchResult, type Actions } from './post'
 import { submissionStatus } from './submission'
 import { FeedSkeleton } from './skeletons'
@@ -58,6 +60,8 @@ function Header({
   actions: Actions
   edit?: () => void
 }) {
+  const { t } = useI18n()
+  const x = t.profile
   const [copied, setCopied] = useState(false)
   const [copyUrl, setCopyUrl] = useState('')
   const count = posts.reduce(
@@ -91,26 +95,26 @@ function Header({
               <button
                 type="button"
                 className="secondary"
-                title="Copy public profile link"
-                aria-label={copied ? 'Profile link copied' : 'Copy public profile link'}
+                title={x.copyLink}
+                aria-label={copied ? x.linkCopied : x.copyLink}
                 onClick={copy}
               >
                 {copied ? <Check /> : <Share2 />}
                 <span className="sr-only" role="status">
-                  {copied ? 'Link copied' : ''}
+                  {copied ? x.copied : ''}
                 </span>
               </button>
             )}
             {edit && (
               <button className="secondary" onClick={edit}>
-                <Pencil size={15} /> Edit profile
+                <Pencil size={15} /> {x.edit}
               </button>
             )}
           </div>
         </div>
         {copyUrl && (
           <label className="mb-3">
-            Public profile link
+            {x.publicLink}
             <input readOnly value={copyUrl} onFocus={(e) => e.target.select()} />
           </label>
         )}
@@ -126,11 +130,11 @@ function Header({
           )}
           <span>
             <b>{posts.length}</b>
-            {posts.length === 1 ? 'post' : 'posts'}
+            {x.posts(posts.length)}
           </span>
           <span>
             <b>{count}</b>
-            {count === 1 ? 'like received' : 'likes received'}
+            {x.likes(count)}
           </span>
         </div>
       </div>
@@ -149,6 +153,8 @@ function PrivateSidebar({
   logout,
   events,
 }: Pick<Props, 'actions' | 'edit' | 'calendar' | 'logout' | 'events'>) {
+  const { locale, t } = useI18n()
+  const x = t.profile
   const { account, now } = actions
   const interests = account.profile.interests
   const going = marked(events, actions, 'going').filter(({ slot }) => active(slot, now))
@@ -156,61 +162,61 @@ function PrivateSidebar({
     <aside className="stack profile-aside">
       <section className="panel">
         <div className="profile-heading">
-          <h3>My interests</h3>
+          <h3>{x.interests}</h3>
           <button className="link" onClick={edit}>
-            {interests.length ? 'Edit' : 'Add'}
+            {interests.length ? t.common.edit : t.common.add}
           </button>
         </div>
         {interests.length ? (
           <div className="profile-topics">
             {interests.map((topic) => (
-              <span key={topic}>{topic}</span>
+              <span key={topic}>{topicName(topic, t)}</span>
             ))}
           </div>
         ) : (
-          <p className="helper">Pick topics to personalize your feed.</p>
+          <p className="helper">{x.pickTopics}</p>
         )}
         <small>
           <LockKeyhole size={13} />
-          Only you
+          {x.onlyYou}
         </small>
       </section>
       <section className="panel">
         <div className="profile-heading">
-          <h3>Going</h3>
+          <h3>{x.going}</h3>
           <CalendarDays />
         </div>
         {going.length ? (
           going.slice(0, 3).map((c) => (
             <button className="appt going" key={c.slot.id} onClick={() => actions.open(c)}>
-              <small>{when(c.slot)}</small>
+              <small>{when(c.slot, false, locale)}</small>
               <b>{c.event.title}</b>
             </button>
           ))
         ) : (
-          <p className="helper">Events you’re going to will appear here.</p>
+          <p className="helper">{x.goingEmpty}</p>
         )}
         <button className="link mt-4" onClick={calendar}>
-          My calendar <ArrowRight size={15} />
+          {t.common.myCalendar} <ArrowRight size={15} />
         </button>
       </section>
       <section className="panel">
         <div className="profile-heading">
-          <h3>Account</h3>
+          <h3>{x.account}</h3>
           <LockKeyhole size={15} />
         </div>
-        <p className="helper">{account.email || 'Demo account'}</p>
+        <p className="helper">{account.email || x.demoAccount}</p>
         {account.profile.public_id &&
           events.some((e) => e.author_key === account.profile.public_id) && (
             <div className="mt-4">
               <Link className="link" href={authorPath(account.profile.public_id)} prefetch={false}>
-                View public profile <ArrowRight size={15} />
+                {x.viewPublic} <ArrowRight size={15} />
               </Link>
             </div>
           )}
         <button className="sign-out" disabled={account.busy} onClick={logout}>
           <LogOut size={16} />
-          Sign out
+          {x.signOut}
         </button>
       </section>
       <AccountPrivacy account={account} />
@@ -232,6 +238,7 @@ function marked(events: Listing[], actions: Actions, kind: 'like' | 'save' | 'go
     })
 }
 function ProfilePosts({ posts, actions }: { posts: Listing[]; actions: Actions }) {
+  const { t } = useI18n()
   const [limit, setLimit] = useState(8)
   return (
     <div className="stream">
@@ -249,7 +256,7 @@ function ProfilePosts({ posts, actions }: { posts: Listing[]; actions: Actions }
       ))}
       {posts.length > limit && (
         <button className="secondary more" onClick={() => setLimit(limit + 8)}>
-          Show more posts
+          {t.profile.morePosts}
         </button>
       )}
     </div>
@@ -289,6 +296,7 @@ function PublicProfile({
   posts: Listing[]
   actions: Actions
 }) {
+  const { t } = useI18n()
   const { db, profile } = actions.account
   const own = profile.public_id === member
   const [card, setCard] = useState<AuthorCard | null | undefined>()
@@ -309,9 +317,9 @@ function PublicProfile({
   if (!author)
     return (
       <div className="empty panel">
-        <h2>Profile unavailable</h2>
+        <h2>{t.profile.unavailable}</h2>
         <button className="secondary" onClick={() => window.location.reload()}>
-          Try again
+          {t.common.tryAgain}
         </button>
       </div>
     )
@@ -320,23 +328,25 @@ function PublicProfile({
       <Header posts={posts} actions={actions} card={author} />
       {!own && (
         <a className="report-profile" href={reportPath({ member })}>
-          Report profile
+          {t.profile.report}
         </a>
       )}
-      <h2 className="mt-2">Posts</h2>
+      <h2 className="mt-2">{t.profile.postsHeading}</h2>
       <ProfilePosts posts={posts.map((e) => ({ ...e, author: author.alias }))} actions={actions} />
     </div>
   )
 }
 
 const tabs = [
-  ['posts', 'Posts'],
-  ['saved', 'Saved'],
-  ['liked', 'Liked'],
-  ['submissions', 'Submissions'],
+  ['posts', 'tabPosts'],
+  ['saved', 'tabSaved'],
+  ['liked', 'tabLiked'],
+  ['submissions', 'tabSubmissions'],
 ] as const
 export default function ProfilePage(props: Props) {
   const { actions, events, member, edit, add, section, switchTo, explore } = props
+  const { t } = useI18n()
+  const x = t.profile
   const { account } = actions
   const { profile } = account
   const key = member ?? profile.public_id
@@ -350,9 +360,9 @@ export default function ProfilePage(props: Props) {
       <PublicProfile key={member} posts={posts} member={member} actions={actions} />
     ) : (
       <section className="empty panel">
-        <h1>Profile unavailable</h1>
+        <h1>{x.unavailable}</h1>
         <button className="secondary" onClick={explore}>
-          Explore events
+          {t.common.exploreEvents}
         </button>
       </section>
     )
@@ -360,10 +370,10 @@ export default function ProfilePage(props: Props) {
   if (!account.logged)
     return (
       <section className="empty panel">
-        <h1>My profile</h1>
-        <p>Sign in to see your posts and saved events.</p>
+        <h1>{t.common.myProfile}</h1>
+        <p>{x.guest}</p>
         <button className="primary" onClick={actions.gate}>
-          Sign in
+          {t.common.signIn}
         </button>
       </section>
     )
@@ -382,17 +392,17 @@ export default function ProfilePage(props: Props) {
       <div className="min-w-0">
         <Header card={profile} actions={actions} edit={edit} posts={posts} />
         <ModerationLink account={account} />
-        <div className="profile-tabs" role="group" aria-label="My activity">
+        <div className="profile-tabs" role="group" aria-label={x.activity}>
           {tabs.map(([id, title]) => (
             <button key={id} aria-pressed={current === id} onClick={() => switchTo(id)}>
-              {title} <span>{counts[id]}</span>
+              {x[title]} <span>{counts[id]}</span>
             </button>
           ))}
         </div>
         {current !== 'posts' && (
           <p className="profile-privacy helper">
             <LockKeyhole size={13} />
-            Only you can see this list
+            {x.privateList}
           </p>
         )}
         {!counts[current] ? (
@@ -400,24 +410,20 @@ export default function ProfilePage(props: Props) {
             {current === 'posts' || current === 'submissions' ? (
               <>
                 {current === 'posts' ? <Plus /> : <Link2 />}
-                <h2>{current === 'posts' ? 'Share your first event' : 'No submissions yet'}</h2>
-                <p className="helper">Found an event worth sharing? Start with a link.</p>
+                <h2>{current === 'posts' ? x.firstEvent : x.noSubmissions}</h2>
+                <p className="helper">{x.startWithLink}</p>
                 <button className="primary" onClick={() => add()}>
                   <Plus />
-                  Add event
+                  {t.common.addEvent}
                 </button>
               </>
             ) : (
               <>
                 {current === 'saved' ? <Bookmark /> : <Heart />}
-                <h2>{current === 'saved' ? 'No saved events yet' : 'No likes yet'}</h2>
-                <p className="helper">
-                  {current === 'saved'
-                    ? 'Bookmark events to find them here.'
-                    : 'Events you like will appear here.'}
-                </p>
+                <h2>{current === 'saved' ? x.noSaved : x.noLikes}</h2>
+                <p className="helper">{current === 'saved' ? x.savedHint : x.likesHint}</p>
                 <button className="primary" onClick={explore}>
-                  Explore events
+                  {t.common.exploreEvents}
                 </button>
               </>
             )}
@@ -437,7 +443,7 @@ export default function ProfilePage(props: Props) {
                   </b>
                   <small>{new URL(s.url).hostname}</small>
                 </span>
-                <span className="tag">{submissionStatus(s)}</span>
+                <span className="tag">{submissionStatus(s, t)}</span>
                 <ChevronRight size={15} />
               </button>
             ))}

@@ -5,8 +5,11 @@ import { createFeed, readFeed, removeFeed } from '@/lib/calendar-feed'
 import { calendarFile, feedPath, subscribeLinks } from '@/lib/ics'
 import type { Plan } from '@/lib/model'
 import { Modal } from './dialogs'
+import { useI18n } from './i18n'
 
 function ExportDialog({ items, close }: { items: Plan[]; close: () => void }) {
+  const { t } = useI18n()
+  const x = t.exportCalendar
   const [db] = useState(browserDatabase)
   // undefined while loading, null when the member has no subscription link.
   const [token, setToken] = useState<string | null>()
@@ -62,32 +65,22 @@ function ExportDialog({ items, close }: { items: Plan[]; close: () => void }) {
     }
   }
   return (
-    <Modal title="Export calendar" close={close}>
+    <Modal title={x.title} close={close}>
       <section className="stack">
-        <h3>Subscribe</h3>
+        <h3>{x.subscribe}</h3>
         {!db ? (
-          <p>
-            A subscription link needs an Iventz account. In this demo your plans stay in this
-            browser, so you can download them as a file instead.
-          </p>
+          <p>{x.demo}</p>
         ) : unknown ? (
           // Without knowing whether a link exists, offering to create one could replace it.
-          <p role="alert">
-            Couldn’t load your calendar link. Check your connection, then close and reopen this
-            window.
-          </p>
+          <p role="alert">{x.unknown}</p>
         ) : token === undefined ? (
-          <p role="status">Loading your calendar link…</p>
+          <p role="status">{x.loading}</p>
         ) : links ? (
           <>
-            <p>
-              Your calendar app follows this private link and picks up new plans, saved events and
-              deadlines within a few hours. Anyone with the link can see them, so keep it to
-              yourself.
-            </p>
+            <p>{x.explain}</p>
             <div className="share-link">
               <input
-                aria-label="Calendar subscription link"
+                aria-label={x.link}
                 ref={field}
                 value={links.url}
                 readOnly
@@ -97,11 +90,11 @@ function ExportDialog({ items, close }: { items: Plan[]; close: () => void }) {
               <button type="button" className="primary" onClick={copy}>
                 {status === 'copied' ? (
                   <>
-                    <Check /> Copied
+                    <Check /> {t.common.copied}
                   </>
                 ) : (
                   <>
-                    <Copy /> Copy link
+                    <Copy /> {t.common.copyLink}
                   </>
                 )}
               </button>
@@ -129,44 +122,38 @@ function ExportDialog({ items, close }: { items: Plan[]; close: () => void }) {
             </div>
             <div className="export-apps">
               <button className="link" disabled={busy} onClick={() => change(createFeed)}>
-                Reset link
+                {x.reset}
               </button>
               <button className="link" disabled={busy} onClick={() => change(removeFeed)}>
-                Turn off
+                {x.off}
               </button>
             </div>
           </>
         ) : (
           <>
-            <p>
-              Create a private link to see your Going plans, saved events and deadlines in Google,
-              Apple or Outlook Calendar. It stays up to date on its own.
-            </p>
+            <p>{x.offer}</p>
             <button className="primary" disabled={busy} onClick={() => change(createFeed)}>
-              <CalendarPlus /> Create subscription link
+              <CalendarPlus /> {x.create}
             </button>
           </>
         )}
         <p className="helper" role="status">
           {status === 'failed'
-            ? 'Couldn’t update your calendar link. Check your connection and try again.'
+            ? x.failed
             : status === 'manual'
-              ? 'Select the link above and copy it manually.'
+              ? t.common.copyManually
               : status === 'copied'
-                ? 'Link copied to clipboard.'
+                ? t.common.linkCopied
                 : links
-                  ? 'Reset link replaces the address. Calendars using the old one stop updating.'
+                  ? x.resetHint
                   : ''}
         </p>
       </section>
       <section className="stack">
-        <h3>Download</h3>
-        <p>
-          A one-time .ics file with everything in My calendar. It will not update after you import
-          it.
-        </p>
+        <h3>{x.download}</h3>
+        <p>{x.once}</p>
         <button className="secondary" disabled={!items.length} onClick={download}>
-          <Download /> Download .ics file
+          <Download /> {x.file}
         </button>
       </section>
     </Modal>
@@ -174,11 +161,12 @@ function ExportDialog({ items, close }: { items: Plan[]; close: () => void }) {
 }
 
 export function CalendarExport({ items }: { items: Plan[] }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   return (
     <>
       <button className="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <CalendarPlus /> Export
+        <CalendarPlus /> {t.exportCalendar.button}
       </button>
       {open && <ExportDialog items={items} close={() => setOpen(false)} />}
     </>

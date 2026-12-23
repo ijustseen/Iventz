@@ -5,6 +5,8 @@ import { beginSignIn, signInError } from '@/lib/auth'
 import type { Account } from '@/lib/account'
 import { PhotoEditor, PhotoCropper, type Selection } from './profile-media'
 import type { Edits } from '@/lib/profile-media'
+import { topicName } from '@/lib/i18n'
+import { useI18n } from './i18n'
 
 type Props = { account: Account; close: () => void }
 export function Modal({
@@ -16,6 +18,7 @@ export function Modal({
   title: string
   children: React.ReactNode
 }) {
+  const { t } = useI18n()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
@@ -34,7 +37,7 @@ export function Modal({
       <div className="dialog-body">
         <div className="flex justify-between items-center gap-2">
           <h2 id="modal-title">{title}</h2>
-          <button className="close" aria-label="Close" onClick={close}>
+          <button className="close" aria-label={t.common.close} onClick={close}>
             <X />
           </button>
         </div>
@@ -45,8 +48,10 @@ export function Modal({
 }
 
 export function Login({ account, close }: Props) {
+  const { t } = useI18n()
+  const x = t.login
   const [email, set] = useState('')
-  const [message, notify] = useState('')
+  const [message, notify] = useState<'' | 'storage' | ReturnType<typeof signInError>>('')
   const [sending, send] = useState(false)
   const [sent, confirm] = useState(false)
   useEffect(() => {
@@ -68,39 +73,40 @@ export function Login({ account, close }: Props) {
       if (result.error) notify(signInError(result.error.code))
       else if (!google) confirm(true)
     } catch {
-      notify('Please allow browser storage, check your connection and try again.')
+      notify('storage')
     } finally {
       send(false)
     }
   }
   return (
-    <Modal title={sent ? 'Check your inbox' : 'Sign in to Iventz'} close={close}>
+    <Modal title={sent ? x.sentTitle : x.title} close={close}>
       {!sent && (
         <p className="helper legal-copy">
-          By signing in, you agree to our{' '}
+          {x.agree}
           <a href="/terms" target="_blank" rel="noopener">
-            Terms of Use
-          </a>{' '}
-          and{' '}
+            {t.common.termsOfUse}
+          </a>
+          {x.and}
           <a href="/guidelines" target="_blank" rel="noopener">
-            Community Guidelines
+            {t.common.communityGuidelines}
           </a>
-          . See how we use data in our{' '}
+          {x.data}
           <a href="/privacy" target="_blank" rel="noopener">
-            Privacy Policy
+            {t.common.privacyPolicy}
           </a>
-          .
+          {x.end}
         </p>
       )}
       {sent ? (
         <div className="stack" role="status">
           <MailCheck className="text-[var(--brand)]" size={32} />
           <p className="break-words">
-            Open the sign-in link sent to <strong>{email.trim()}</strong> in this browser. The link
-            expires in 15 minutes.
+            {x.sentBefore}
+            <strong>{email.trim()}</strong>
+            {x.sentAfter}
           </p>
           <button className="secondary" onClick={() => confirm(false)}>
-            Use another email
+            {x.another}
           </button>
         </div>
       ) : connected ? (
@@ -120,16 +126,15 @@ export function Login({ account, close }: Props) {
                 aria-describedby="google-data"
                 onClick={() => login(true)}
               >
-                Continue with Google
+                {x.google}
               </button>
               <p id="google-data" className="helper">
-                Iventz uses Supabase to store your Google account ID, email and basic profile for
-                sign-in. You choose your public name separately.
+                {x.googleData}
               </p>
             </>
           )}
           <label>
-            Email address
+            {x.email}
             <input
               type="email"
               required
@@ -137,37 +142,33 @@ export function Login({ account, close }: Props) {
               value={email}
               onChange={(e) => set(e.target.value)}
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder={x.emailPlaceholder}
             />
           </label>
           <button className="primary" disabled={sending}>
-            Email me a sign-in link
+            {x.send}
           </button>
           {process.env.NEXT_PUBLIC_TEAM_EMAIL_ONLY === 'true' && (
-            <p className="helper">
-              During development, email sign-in is available to the Iventz team only.
-            </p>
+            <p className="helper">{x.teamOnly}</p>
           )}
-          {message && <p role="alert">{message}</p>}
+          {message && <p role="alert">{x[message]}</p>}
         </form>
       ) : (
         <>
-          <p className="helper">
-            Local preview · This demo account keeps changes in this browser. Nothing is published.
-          </p>
+          <p className="helper">{x.demo}</p>
           <button
             className="primary"
             onClick={() => {
               if (account.demo()) close()
             }}
           >
-            Try demo account <ArrowRight />
+            {x.tryDemo} <ArrowRight />
           </button>
           {account.error && <p role="alert">{account.error}</p>}
         </>
       )}
       <button className="link" onClick={close}>
-        Continue browsing
+        {x.browse}
       </button>
     </Modal>
   )
@@ -178,6 +179,8 @@ export function ProfileDialog({
   saved,
   topics,
 }: Props & { saved: () => void; topics: string[] }) {
+  const { t } = useI18n()
+  const x = t.profileEdit
   const { profile } = account
   const [name, rename] = useState(profile.alias)
   const [city, setCity] = useState(profile.city)
@@ -189,7 +192,7 @@ export function ProfileDialog({
     return (
       <Modal
         key="crop"
-        title={selection.kind === 'avatar' ? 'Adjust profile photo' : 'Adjust cover'}
+        title={selection.kind === 'avatar' ? x.adjustPhoto : x.adjustCover}
         close={() => pick(undefined)}
       >
         <PhotoCropper
@@ -203,7 +206,7 @@ export function ProfileDialog({
       </Modal>
     )
   return (
-    <Modal key="edit" title="Edit profile" close={close}>
+    <Modal key="edit" title={x.title} close={close}>
       <form
         className="stack"
         onSubmit={async (e) => {
@@ -217,54 +220,53 @@ export function ProfileDialog({
       >
         <PhotoEditor name={name} profile={profile} edits={edits} change={setEdits} pick={pick} />
         <label>
-          Public name
+          {x.name}
           <input value={name} onChange={(e) => rename(e.target.value)} maxLength={40} required />
         </label>
         <label>
-          City (optional)
+          {x.city}
           <input
             value={city}
             onChange={(e) => setCity(e.target.value)}
             maxLength={80}
-            placeholder="e.g. Linz"
+            placeholder={x.cityPlaceholder}
           />
         </label>
         <label>
-          Bio (optional)
+          {x.bio}
           <textarea
             rows={3}
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             maxLength={240}
-            placeholder="What kinds of events do you share?"
+            placeholder={x.bioPlaceholder}
           />
         </label>
-        <p className="helper">
-          Your name, city and bio are public. Name and photo changes apply to previous posts and
-          comments.
-        </p>
+        <p className="helper">{x.publicHint}</p>
         <div>
-          <h3>My interests</h3>
-          <p className="helper mt-1">
-            Only you can see these. Clear all to turn off recommendations.
-          </p>
+          <h3>{x.interests}</h3>
+          <p className="helper mt-1">{x.interestsHint}</p>
         </div>
         <div className="chips">
-          {topics.map((t) => (
+          {topics.map((topic) => (
             <button
               type="button"
-              key={t}
-              aria-pressed={interests.includes(t)}
+              key={topic}
+              aria-pressed={interests.includes(topic)}
               onClick={() =>
-                set(interests.includes(t) ? interests.filter((v) => v !== t) : [...interests, t])
+                set(
+                  interests.includes(topic)
+                    ? interests.filter((v) => v !== topic)
+                    : [...interests, topic],
+                )
               }
             >
-              {t}
+              {topicName(topic, t)}
             </button>
           ))}
         </div>
         <button className="primary" disabled={!name.trim() || account.busy}>
-          {account.busy ? 'Saving…' : 'Save changes'}
+          {account.busy ? t.common.saving : x.save}
         </button>
         {account.error && <p role="alert">{account.error}</p>}
       </form>

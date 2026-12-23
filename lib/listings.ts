@@ -1,5 +1,6 @@
 import { cityPath, citySlug, eventCities, eventPath, slug } from './discovery'
 import { active, type Listing } from './model'
+import { dictionaries, type Locale } from './i18n'
 
 // A topic page with a single post would repeat that post, so it is not published.
 export const minListing = 2
@@ -58,39 +59,30 @@ export function listingByKey(events: Listing[], now: number, key: string | null)
   return key ? listings(events, now).find((scope) => listingKey(scope) === key) : undefined
 }
 
-const label = (topic: string) => (/^startups$/i.test(topic) ? 'Startup' : topic) + ' events'
-
-export function listingHeading({ topic, city }: Scope) {
-  return (topic ? label(topic) : 'Events') + (city ? ' in ' + city : '')
+export function listingHeading({ topic, city }: Scope, locale: Locale = 'en') {
+  return dictionaries[locale].listing.heading(topic, city)
 }
 
-export const listingTitle = (scope: Scope) =>
-  'Upcoming ' +
-  listingHeading(scope).replace(/^Events/, 'events') +
-  (scope.city ? '' : scope.topic ? ' in Austria' : '') +
-  ' · Iventz'
+export const listingTitle = (scope: Scope, locale: Locale = 'en') =>
+  dictionaries[locale].listing.title(listingHeading(scope, locale), !scope.city && !!scope.topic)
 
-export function listingDescription(events: Listing[], scope: Scope, now: number) {
+export function listingDescription(
+  events: Listing[],
+  scope: Scope,
+  now: number,
+  locale: Locale = 'en',
+) {
   const names = listingEvents(events, scope, now).map((event) => event.title)
-  return (
-    'Find ' +
-    listingHeading(scope).replace(/^Events/, 'events') +
-    (scope.city ? '' : ' in Linz and across Austria') +
-    ', including ' +
-    names.slice(0, 3).join(' and ') +
-    '. See dates, venues and registration deadlines.'
-  ).slice(0, 175)
+  return dictionaries[locale].listing
+    .description(listingHeading(scope, locale), !!scope.city, names.slice(0, 3))
+    .slice(0, 175)
 }
 
-export function listingIntro(events: Listing[], scope: Scope, now: number) {
-  const count = listingEvents(events, scope, now).length
-  const what = scope.topic ? label(scope.topic).replace(/s$/, count === 1 ? '' : 's') : ''
-  return (
-    count +
-    ' upcoming ' +
-    (what || (count === 1 ? 'event' : 'events')) +
-    (scope.city ? ' in ' + scope.city : ' shared by the community') +
-    '. Dates, venues and registration deadlines come from the organisers’ announcements.'
+export function listingIntro(events: Listing[], scope: Scope, now: number, locale: Locale = 'en') {
+  return dictionaries[locale].listing.intro(
+    listingEvents(events, scope, now).length,
+    scope.topic,
+    scope.city,
   )
 }
 

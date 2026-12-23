@@ -1,18 +1,9 @@
 import { z } from 'zod'
 import { operator } from './site'
+import en from './i18n/en'
+import type { Dictionary } from './i18n'
 
-export const topics = {
-  help: 'General question',
-  correction: 'Correct an event',
-  report: 'Report content',
-  illegal: 'Notice of illegal content',
-  copyright: 'Copyright or other rights',
-  appeal: 'Appeal a decision',
-  privacy: 'Privacy or data rights',
-  deletion: 'Delete my account',
-  accessibility: 'Accessibility feedback',
-  security: 'Security concern',
-}
+export const topics = en.contact.topics
 export type Topic = keyof typeof topics
 export function topicFrom(raw: string | null): Topic {
   return raw && Object.hasOwn(topics, raw) ? (raw as Topic) : 'help'
@@ -37,12 +28,12 @@ export function reportedLocation(query: URLSearchParams, origin: string) {
   if (!event) return ''
   return origin + '/?event=' + event + (comment ? '#comment-' + comment : '')
 }
-export function draftMail(topic: Topic, body: string) {
+export function draftMail(topic: Topic, body: string, t: Dictionary = en) {
   return (
     'mailto:' +
     operator.email +
     '?subject=' +
-    encodeURIComponent('Iventz · ' + topics[topic]) +
+    encodeURIComponent('Iventz · ' + t.contact.topics[topic]) +
     '&body=' +
     encodeURIComponent(body)
   )

@@ -24,6 +24,7 @@ import {
   type Slot,
 } from '@/lib/model'
 import { Avatar, Cover } from './art'
+import { useI18n } from './i18n'
 import { ReactionsSkeleton } from './skeletons'
 import { EventSources } from './event-sources'
 import { SharePost } from './share-post'
@@ -56,6 +57,7 @@ function Controls({
   actions: Actions
   talk?: () => void
 }) {
+  const { t } = useI18n()
   const { account, mark } = actions,
     { event, slot } = choice
   if (account.failed)
@@ -71,7 +73,7 @@ function Controls({
       className={kind}
       type="button"
       disabled={account.busy || (slot.status === 'cancelled' && !flags[kind])}
-      aria-label={title + ' ' + event.title}
+      aria-label={title}
       aria-pressed={!!flags[kind]}
       onClick={() => mark(slot, kind)}
     >
@@ -82,21 +84,28 @@ function Controls({
     <div className="reactions">
       {control(
         'like',
-        'Like',
+        t.post.like(event.title),
         <>
           <Heart />
           {talk && account.likes(event.id, slot.id)}
         </>,
       )}
       {talk && (
-        <button onClick={talk} aria-label={'Comments on ' + event.title}>
+        <button onClick={talk} aria-label={t.post.commentsOn(event.title)}>
           <MessageCircle />
           {account.discussion(event.id).length}
         </button>
       )}
       <SharePost choice={choice} />
-      {control('save', 'Save', <Bookmark />)}
-      {control('going', 'Going to', <>{flags.going ? <Check /> : <Plus />}Going</>)}
+      {control('save', t.post.save(event.title), <Bookmark />)}
+      {control(
+        'going',
+        t.post.goingTo(event.title),
+        <>
+          {flags.going ? <Check /> : <Plus />}
+          {t.post.going}
+        </>,
+      )}
     </div>
   )
 }
@@ -111,18 +120,19 @@ function DateInfo({
   compact?: boolean
   detail?: boolean
 }) {
+  const { locale, t } = useI18n()
   const Title = detail ? 'h1' : 'h2'
   return (
     <div className="event-copy">
       <time className="when" dateTime={slot.start}>
         {compact ? (
           <>
-            <span className="wday">{label(dayKey(slot.start), 'weekday')}</span>
-            <span className="full-date">{label(dayKey(slot.start))}</span> · {clock(slot.start)} ·{' '}
-            {event.type}
+            <span className="wday">{label(dayKey(slot.start), 'weekday', locale)}</span>
+            <span className="full-date">{label(dayKey(slot.start), 'long', locale)}</span> ·{' '}
+            {clock(slot.start)} · {event.type}
           </>
         ) : (
-          when(slot, detail)
+          when(slot, detail, locale)
         )}
       </time>
       <Title className="event-title">{event.title}</Title>
@@ -130,8 +140,12 @@ function DateInfo({
         {[
           event.venue.trim().toLowerCase() === event.city.trim().toLowerCase() ? '' : event.venue,
           event.city,
-          event.price === 0 ? 'Free' : event.price === null ? 'Check price' : '€' + event.price,
-          compact && event.origin === 'demo' ? 'Sample' : '',
+          event.price === 0
+            ? t.common.free
+            : event.price === null
+              ? t.common.checkPrice
+              : '€' + event.price,
+          compact && event.origin === 'demo' ? t.common.sample : '',
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -142,23 +156,26 @@ function DateInfo({
         </span>
       )}
       {slot.status === 'cancelled' ? (
-        <span className="due">Cancelled</span>
+        <span className="due">{t.common.cancelled}</span>
       ) : (
         slot.due && (
           <span className="due">
             <Clock3 />
             {slot.due_label && slot.due_label + ' · '}
-            {slot.kind === 'application' ? 'Apply' : 'Register'} by{' '}
-            {label(dayKey(slot.due), 'short')}, {clock(slot.due)}
+            {t.common.deadlineBy(
+              slot.kind,
+              label(dayKey(slot.due), 'short', locale) + ', ' + clock(slot.due),
+            )}
           </span>
         )
       )}
-      {event.slots.length > 1 && <span className="dates">{event.slots.length} dates</span>}
+      {event.slots.length > 1 && <span className="dates">{t.post.dates(event.slots.length)}</span>}
     </div>
   )
 }
 
 function Credit({ event }: { event: Listing }) {
+  const { t } = useI18n()
   return event.origin === 'linz' ||
     event.source?.startsWith('https://www.linztermine.at/event/') ? (
     <span className="credit">
@@ -173,11 +190,11 @@ function Credit({ event }: { event: Listing }) {
       >
         CC BY 4.0
       </a>{' '}
-      · Adapted by Iventz
+      · {t.post.adapted}
     </span>
   ) : event.origin === 'community' && event.source ? (
     <span className="credit">
-      Source ·{' '}
+      {t.post.source} ·{' '}
       <a href={event.source} target="_blank" rel="ugc nofollow noopener noreferrer">
         {new URL(event.source).hostname.replace(/^www\./, '')}
       </a>
@@ -198,34 +215,35 @@ function Thread({
   toggle: () => void
   detail: boolean
 }) {
+  const { locale, t } = useI18n()
   const { account, now, gate } = actions
   const [body, write] = useState('')
   if (!account.ready) return null
   const replies = account.discussion(event.id)
   if (!replies.length && !expanded) return null
   return (
-    <section className="thread" aria-label="Comments">
+    <section className="thread" aria-label={t.post.comments}>
       {(expanded ? replies : replies.slice(0, 1)).map((c) => (
         <div key={c.id} id={'comment-' + c.id} className="reply">
           <Avatar name={c.author} src={c.avatarSrc} />
           <p>
             <b>{c.author}</b>{' '}
             {event.origin === 'demo' && c.author === event.author && (
-              <span className="author">Author </span>
+              <span className="author">{t.post.author} </span>
             )}
-            {c.body} <time>{relative(c.created, now)}</time>
+            {c.body} <time>{relative(c.created, now, locale)}</time>
             {!c.mine && event.origin === 'community' && (
               <ReportContent
                 account={account}
                 className="report-comment"
                 target={{ event: event.id, comment: c.id }}
-                label={'Report comment by ' + c.author}
+                label={t.post.reportComment(c.author)}
               />
             )}
           </p>
           {c.mine && (
             <button
-              aria-label="Delete my comment"
+              aria-label={t.post.deleteComment}
               disabled={account.busy}
               onClick={() => account.erase(event.id, c.id)}
             >
@@ -237,10 +255,10 @@ function Thread({
       {!detail && (
         <button className="text-button" onClick={toggle}>
           {expanded
-            ? 'Hide comments'
+            ? t.post.hideComments
             : replies.length > 1
-              ? 'View all comments (' + replies.length + ')'
-              : 'Reply'}
+              ? t.post.viewAll(replies.length)
+              : t.post.reply}
         </button>
       )}
       {expanded &&
@@ -257,14 +275,14 @@ function Thread({
               <input
                 maxLength={400}
                 required
-                aria-label="Write a comment"
-                placeholder="Write a comment…"
+                aria-label={t.post.writeComment}
+                placeholder={t.post.writePlaceholder}
                 value={body}
                 onChange={(e) => write(e.target.value)}
               />
               <button
                 className="primary"
-                aria-label="Post comment"
+                aria-label={t.post.postComment}
                 disabled={!body.trim() || account.busy}
               >
                 <ArrowUp />
@@ -273,7 +291,7 @@ function Thread({
           </form>
         ) : (
           <button className="secondary" onClick={gate}>
-            Sign in to comment
+            {t.post.signInToComment}
           </button>
         ))}
     </section>
@@ -289,6 +307,7 @@ export function Post({
   actions: Actions
   detail?: boolean
 }) {
+  const { locale, t } = useI18n()
   const { event, slot } = choice
   const { now } = actions
   const name = actions.account.author(event)
@@ -314,7 +333,7 @@ export function Post({
         {event.author_key ? (
           <button
             className="author-avatar"
-            aria-label={'View profile of ' + name}
+            aria-label={t.post.viewProfile(name)}
             onClick={() => actions.viewAuthor(event.author_key!)}
           >
             <Avatar name={name} src={person ? photoSrc(person, 'avatar') : undefined} />
@@ -333,15 +352,17 @@ export function Post({
             )}
           </strong>
           <small>
-            {event.origin === 'linz' ? 'Imported' : 'Shared'} {relative(event.published, now)}
-            {event.origin === 'demo' ? ' · Sample' : ''}
+            {t.post[event.origin === 'linz' ? 'imported' : 'shared'](
+              relative(event.published, now, locale),
+            )}
+            {event.origin === 'demo' ? ' · ' + t.common.sample : ''}
           </small>
         </div>
         <span className="tag">{event.type}</span>
       </div>
       {event.note && <p className="note">{event.note}</p>}
       {!!event.tags?.length && (
-        <div className="event-tags" aria-label="Event tags">
+        <div className="event-tags" aria-label={t.post.tags}>
           {event.tags.map((tag) => (
             <span className="tag" key={tag}>
               {tag}
@@ -355,7 +376,7 @@ export function Post({
         <a
           href={eventPath(choice)}
           className="feature"
-          aria-label={'Open ' + event.title}
+          aria-label={t.post.open(event.title)}
           onClick={(e) => eventClick(e, actions, choice)}
         >
           {content}
@@ -368,14 +389,14 @@ export function Post({
             account={actions.account}
             className="report-post"
             target={{ event: event.id }}
-            label={'Report event ' + event.title}
+            label={t.post.reportEvent(event.title)}
           />
         )}
       </div>
       {detail && (
         <div className="details">
           {event.slots.length > 1 && (
-            <div className="session-links" aria-label="Choose a session" role="group">
+            <div className="session-links" aria-label={t.post.chooseSession} role="group">
               {event.slots
                 .filter((s) => s.id === slot.id || active(s, now))
                 .map((s) => (
@@ -385,7 +406,7 @@ export function Post({
                     aria-current={s.id === slot.id ? 'page' : undefined}
                     onClick={(e) => eventClick(e, actions, { event, slot: s })}
                   >
-                    {when(s)}
+                    {when(s, false, locale)}
                   </a>
                 ))}
             </div>
@@ -393,10 +414,10 @@ export function Post({
           <p>
             {event.organizer && (
               <>
-                Organizer · <strong>{event.organizer}</strong> ·{' '}
+                {t.post.organizer} · <strong>{event.organizer}</strong> ·{' '}
               </>
             )}
-            Vienna time
+            {t.common.viennaTime}
           </p>
           {event.source ? (
             <EventSources
@@ -405,15 +426,15 @@ export function Post({
               deadlineSource={slot.due_source}
             />
           ) : (
-            <p>Fictional event for testing. No registration is available.</p>
+            <p>{t.post.fictional}</p>
           )}
-          <p>Going adds this event to your calendar. Register with the organizer.</p>
+          <p>{t.post.goingHint}</p>
           <a className="link" href={eventFilePath(choice)}>
-            <CalendarPlus size={15} /> Add to calendar (.ics)
+            <CalendarPlus size={15} /> {t.post.addToCalendar}
           </a>
           {citySlug(event.city) && event.slots.some((s) => active(s, now)) && (
             <a className="link" href={cityPath(event.city)}>
-              Events in {event.city}
+              {t.common.eventsIn(event.city)}
             </a>
           )}
         </div>
@@ -432,6 +453,7 @@ export function Post({
   )
 }
 export function SearchResult({ choice, actions }: { choice: Choice; actions: Actions }) {
+  const { locale, t } = useI18n()
   const { event, slot } = choice
   const day = dayKey(slot.start)
   return (
@@ -440,11 +462,11 @@ export function SearchResult({ choice, actions }: { choice: Choice; actions: Act
         href={eventPath(choice)}
         className="result-open"
         onClick={(e) => eventClick(e, actions, choice)}
-        aria-label={'Open ' + event.title}
+        aria-label={t.post.open(event.title)}
       >
         <span className="stamp">
           {Number(day.slice(-2))}
-          <small>{label(day, 'month')}</small>
+          <small>{label(day, 'month', locale)}</small>
         </span>
         <Cover art={event.cover} type={event.type} />
         <DateInfo event={event} slot={slot} compact />

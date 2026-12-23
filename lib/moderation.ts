@@ -1,14 +1,9 @@
 import { z } from 'zod'
 import type { Database } from './database'
+import { dateLocales, type Dictionary, type Locale } from './i18n'
+import en from './i18n/en'
 
-export const reasons = {
-  spam: 'Spam or advertising',
-  incorrect: 'Wrong or misleading details',
-  offensive: 'Harassment or hate',
-  illegal: 'Possibly illegal content',
-  privacy: 'Private information',
-  other: 'Something else',
-}
+export const reasons = en.report.reasons
 export type Reason = keyof typeof reasons
 export const reasonKeys = Object.keys(reasons) as [Reason, ...Reason[]]
 export const detailsLimit = 1000
@@ -55,18 +50,6 @@ export type Report = z.infer<typeof reportSchema>
 export type Entry = z.infer<typeof entrySchema>
 export type Decision = Entry['action']
 export type Board = { reports: Report[]; log: Entry[] }
-
-export const statusLabels: Record<Report['status'], string> = {
-  open: 'Open',
-  actioned: 'Hidden',
-  dismissed: 'Dismissed',
-  restored: 'Restored',
-}
-export const actionLabels: Record<Decision, string> = {
-  hide: 'Hid',
-  restore: 'Restored',
-  dismiss: 'Dismissed a report on',
-}
 
 const sameTarget = (a: Report, b: Report) =>
   a.event.id === b.event.id && (a.comment?.id ?? null) === (b.comment?.id ?? null)
@@ -195,29 +178,26 @@ export function sampleBoard(now: number): Board {
   }
 }
 
-const stamp = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Europe/Vienna',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-export const moment = (instant: string) => stamp.format(new Date(instant))
+export const moment = (instant: string, locale: Locale = 'en') =>
+  new Date(instant).toLocaleString(dateLocales[locale], {
+    timeZone: 'Europe/Vienna',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 
-export function reportError(message: string | undefined) {
-  if (message?.includes('rate_limit'))
-    return 'You have sent many reports in the last hour. Please try again later.'
-  if (message?.includes('not_found')) return 'This content is no longer available.'
-  return 'Could not send the report. Check your connection and try again.'
+export function reportError(message: string | undefined, t: Dictionary = en) {
+  if (message?.includes('rate_limit')) return t.report.rateLimit
+  if (message?.includes('not_found')) return t.report.gone
+  return t.report.failed
 }
-export function decisionError(message: string | undefined, code?: string) {
-  if (code === '42501' || message?.includes('insufficient_privilege'))
-    return 'Your account does not have the admin role.'
-  if (message?.includes('conflict'))
-    return 'This report was already handled. The list has been refreshed.'
-  if (message?.includes('not_found')) return 'This report no longer exists.'
-  return 'Could not save the decision. Check your connection and try again.'
+export function decisionError(message: string | undefined, code?: string, t: Dictionary = en) {
+  if (code === '42501' || message?.includes('insufficient_privilege')) return t.moderation.notAdmin
+  if (message?.includes('conflict')) return t.moderation.conflict
+  if (message?.includes('not_found')) return t.moderation.gone
+  return t.moderation.saveFailed
 }
 
 export async function sendReport(
@@ -225,6 +205,7 @@ export async function sendReport(
   target: { event: string; comment?: string },
   reason: Reason,
   details: string,
+  t: Dictionary = en,
 ) {
   const { error } = await db.rpc('report_content', {
     event: target.event,
@@ -232,7 +213,7 @@ export async function sendReport(
     message: details,
     reply: target.comment ?? null,
   })
-  if (error) throw Error(reportError(error.message))
+  if (error) throw Error(reportError(error.message, t))
 }
 export async function isAdmin(db: Database) {
   const { data, error } = await db.rpc('is_admin')
@@ -252,7 +233,13 @@ export async function loadBoard(db: Database): Promise<Board> {
     log: entrySchema.array().parse(log.data),
   }
 }
-export async function sendDecision(db: Database, id: string, decision: Decision, note: string) {
+export async function sendDecision(
+  db: Database,
+  id: string,
+  decision: Decision,
+  note: string,
+  t: Dictionary = en,
+) {
   const { error } = await db.rpc('moderate', { report: id, decision, reason_note: note })
-  if (error) throw Error(decisionError(error.message, error.code))
+  if (error) throw Error(decisionError(error.message, error.code, t))
 }

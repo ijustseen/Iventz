@@ -477,7 +477,7 @@ export const policies: Record<PageName, Document> = {
   },
   cookies: {
     intro:
-      'Iventz uses essential browser storage and one optional feed preference. With your permission we count visits anonymously, without cookies. We do not use advertising pixels, analytics cookies or cross-site tracking.',
+      'Iventz uses essential browser storage, including a language you pick, and one optional feed preference. With your permission we count visits anonymously, without cookies. We do not use advertising pixels, analytics cookies or cross-site tracking.',
     sections: [
       section(
         'choices',
@@ -506,6 +506,12 @@ export const policies: Record<PageName, Document> = {
             <dd>
               Remembers the version, your choices and their expiry for 180 days from your decision.
               It contains no account identifier.
+            </dd>
+            <dt>iventz_lang · Essential cookie</dt>
+            <dd>
+              Set only when you pick English or Deutsch in the footer. It stores that language code
+              for 180 days so the interface stays in the language you asked for. Without it, your
+              browser’s language setting decides and nothing is stored.
             </dd>
             <dt>iventz_feed · Optional cookie</dt>
             <dd>

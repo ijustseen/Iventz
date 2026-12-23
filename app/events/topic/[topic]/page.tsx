@@ -4,6 +4,7 @@ import CatalogView from '@/components/discovery'
 import { loadCatalog } from '@/lib/catalog'
 import { listingAt } from '@/lib/listings'
 import { listingMetadata } from '@/lib/seo'
+import { requestLocale } from '@/lib/i18n/server'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +17,7 @@ const load = cache(async (topic: string) => {
 type Props = PageProps<'/events/topic/[topic]'>
 export async function generateMetadata({ params }: Props) {
   const { scope, data } = await load((await params).topic)
-  return listingMetadata(scope, data.events, data.now)
+  return listingMetadata(scope, data.events, data.now, await requestLocale())
 }
 export default async function TopicPage({ params }: Props) {
   const { data } = await load((await params).topic)

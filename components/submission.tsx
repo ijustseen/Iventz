@@ -17,38 +17,12 @@ import {
   type Choice,
   type ImportDraft,
 } from '@/lib/model'
+import type { Dictionary } from '@/lib/i18n'
 import { Modal } from './dialogs'
+import { useI18n } from './i18n'
 import { PostInput, DetailForm } from './import-input'
 import { EventSources } from './event-sources'
 
-const statuses = {
-  ready: 'Ready to share',
-  processing: 'Checking link',
-  pending: 'In review',
-  linked: 'Already shared',
-  published: 'Published',
-  declined: 'Declined',
-}
-const reasons: Record<string, string> = {
-  unverified_source: 'You can now add the announcement text or a screenshot.',
-  needs_input:
-    'We couldn’t read the event details from this link. Paste the announcement or add a screenshot.',
-  incomplete: 'Some details are missing. Check the time, venue and city.',
-  date_issue:
-    'Check the date and time. The event must start in the future and end after it starts.',
-  deadline_issue: 'Check the deadline. It must be earlier than the event and include a time.',
-  outside_window:
-    'We couldn’t find this event in the next 28 days of Linz-Termine. It’s saved for review.',
-  multiple_events: 'We found several events. Provide the announcement for just one event.',
-  possible_match:
-    'We found a possible match. A reviewer will check the date and venue before publishing.',
-  alternate_source:
-    'The city lists this link as an additional source. A reviewer will confirm the match.',
-  check_facts: 'The schedule or event details need a closer look. We saved the link for review.',
-  model_failed: 'The description needs review. We kept the details we could verify.',
-  source_unavailable: 'The check was interrupted. Your link is saved. Try again in a minute.',
-  expired: 'This preview is out of date. Check the link again to refresh it.',
-}
 function needsInput(item: Submission) {
   return (
     connected &&
@@ -64,34 +38,42 @@ function needsInput(item: Submission) {
     ].includes(item.reason ?? '')
   )
 }
-export function submissionStatus(item: Submission) {
-  return needsInput(item) ? 'Add details' : statuses[item.status]
+export function submissionStatus(item: Submission, t: Dictionary) {
+  return needsInput(item) ? t.add.addDetails : t.add.statuses[item.status]
 }
+const reason = (key: string | null | undefined, t: Dictionary) =>
+  key && Object.hasOwn(t.add.reasons, key)
+    ? t.add.reasons[key as keyof Dictionary['add']['reasons']]
+    : undefined
 
 function Preview({ draft }: { draft: ImportDraft }) {
+  const { locale, t } = useI18n()
+  const x = t.add
   const slot = draft.slots[0]
   const dates = draft.slots.map(
     (s) =>
-      label(dayKey(s.start)) +
+      label(dayKey(s.start), 'long', locale) +
       ' · ' +
       clock(s.start) +
       (s.end
         ? ' – ' +
-          (dayKey(s.start) !== dayKey(s.end) ? label(dayKey(s.end), 'short') + ' ' : '') +
+          (dayKey(s.start) !== dayKey(s.end) ? label(dayKey(s.end), 'short', locale) + ' ' : '') +
           clock(s.end)
         : ''),
   )
   return (
     <section className="import-draft">
-      <div className="when">{dates[0]} · Vienna time</div>
+      <div className="when">
+        {dates[0]} · {t.common.viennaTime}
+      </div>
       <h3>{draft.title}</h3>
       <div className="meta">
         {draft.venue} · {draft.city ?? 'Linz'}{' '}
-        {draft.price === 0 ? '· Free' : draft.price !== null ? '· €' + draft.price : ''}
+        {draft.price === 0 ? '· ' + t.common.free : draft.price !== null ? '· €' + draft.price : ''}
       </div>
       {dates.length > 1 && (
         <details className="mt-2">
-          <summary>All {dates.length} dates · Vienna time</summary>
+          <summary>{x.allDates(dates.length)}</summary>
           {dates.map((d) => (
             <div key={d} className="helper">
               {d}
@@ -103,8 +85,10 @@ function Preview({ draft }: { draft: ImportDraft }) {
         <p className="due">
           <Clock3 />
           {slot.due_label && slot.due_label + ' · '}
-          {slot.kind === 'application' ? 'Apply' : 'Register'} by {label(dayKey(slot.due))},{' '}
-          {clock(slot.due)}
+          {t.common.deadlineBy(
+            slot.kind,
+            label(dayKey(slot.due), 'long', locale) + ', ' + clock(slot.due),
+          )}
         </p>
       )}
       <p>{draft.summary}</p>
@@ -115,16 +99,16 @@ function Preview({ draft }: { draft: ImportDraft }) {
           </span>
         ))}
       </div>
-      {!!draft.organizer && <p className="helper">Organized by {draft.organizer}</p>}
+      {!!draft.organizer && <p className="helper">{x.organizedBy(draft.organizer)}</p>}
       <p className="credit">
         {draft.provenance === 'post'
-          ? 'From your text'
+          ? x.fromText
           : draft.provenance === 'details'
-            ? 'Details you provided'
-            : 'Read from website'}{' '}
+            ? x.fromDetails
+            : x.fromWeb}{' '}
         ·{' '}
         {
-          { openai: 'OpenAI', zai: 'GLM', local: 'Local analysis', gateway: 'AI Gateway' }[
+          { openai: 'OpenAI', zai: 'GLM', local: x.localAnalysis, gateway: 'AI Gateway' }[
             draft.method
           ]
         }
@@ -150,6 +134,8 @@ export function AddDialog({
   open: (choice: Choice) => void
   initial?: Submission
 }) {
+  const { locale, t } = useI18n()
+  const x = t.add
   const [raw, type] = useState('')
   const [note, write] = useState('')
   const [post, setPost] = useState('')
@@ -186,13 +172,7 @@ export function AddDialog({
     extra?: Supplement,
     manual = false,
   ) {
-    setStage(
-      id
-        ? 'Sharing event…'
-        : extra
-          ? 'Preparing your preview…'
-          : 'Checking the source and looking for matches…',
-    )
+    setStage(id ? x.sharing : extra ? x.preparing : x.checking)
     try {
       const row = await account.submit(url, note, id, extra)
       if (row) {
@@ -211,13 +191,7 @@ export function AddDialog({
   }
   return (
     <Modal
-      title={
-        current
-          ? editing
-            ? 'Check event details'
-            : submissionStatus(current)
-          : 'Add an event by link'
-      }
+      title={current ? (editing ? x.checkDetails : submissionStatus(current, t)) : x.title}
       close={dismiss}
     >
       {stage ? (
@@ -228,7 +202,7 @@ export function AddDialog({
       ) : current && editing ? (
         <>
           {current.reason && current.reason !== 'needs_input' && (
-            <p role="status">{reasons[current.reason]}</p>
+            <p role="status">{reason(current.reason, t)}</p>
           )}
           <DetailForm
             item={current}
@@ -242,12 +216,10 @@ export function AddDialog({
             <>
               <div className="import-status">
                 <CheckCircle2 />
-                {current.status === 'published'
-                  ? 'Your event is in the feed.'
-                  : 'This event already has a discussion.'}
+                {current.status === 'published' ? x.inFeed : x.hasDiscussion}
               </div>
               <button className="primary" onClick={() => visit(current.event_id!)}>
-                View event <ArrowRight />
+                {x.viewEvent} <ArrowRight />
               </button>
             </>
           ) : (
@@ -257,18 +229,19 @@ export function AddDialog({
                 <>
                   {current.draft?.provenance && (
                     <button className="link" onClick={() => edit(true)}>
-                      Edit details
+                      {x.editDetails}
                     </button>
                   )}
                   <p className="helper">
-                    Check the date and venue against the original before sharing. Sharing as{' '}
-                    <strong>{account.profile.alias}</strong>. Your name and note will be public.
+                    {x.checkBefore}
+                    <strong>{account.profile.alias}</strong>
+                    {x.checkAfter}
                   </p>
                   {current.note && <blockquote className="break-words">{current.note}</blockquote>}
                   <p className="legal-copy helper">
-                    Check the source and share only what you have permission to publish.{' '}
+                    {x.permission}
                     <a href="/guidelines" target="_blank" rel="noopener">
-                      Community Guidelines
+                      {t.common.communityGuidelines}
                     </a>
                   </p>
                   <button
@@ -276,26 +249,23 @@ export function AddDialog({
                     disabled={account.busy}
                     onClick={() => processLink(current.url, current.note, current.id)}
                   >
-                    Share event <ArrowRight />
+                    {x.shareEvent} <ArrowRight />
                   </button>
                 </>
               ) : (
                 <>
                   <p role="status">
                     {!connected
-                      ? 'Saved in this browser only. The demo does not publish events.'
+                      ? x.demoSaved
                       : current.status === 'processing'
-                        ? 'The check is running. Refresh to see the result.'
+                        ? x.running
                         : current.status === 'declined'
-                          ? 'This submission was not published.'
-                          : (reasons[current.reason ?? ''] ??
-                            'Saved for review. Check My submissions for updates.')}
+                          ? x.declined
+                          : (reason(current.reason, t) ?? x.savedForReview)}
                   </p>
                   {!!current.choices?.length && (
                     <>
-                      <p className="helper">
-                        This page lists several events. Choose one to check it.
-                      </p>
+                      <p className="helper">{x.severalEvents}</p>
                       {current.choices.map((c) => (
                         <button
                           key={c.url}
@@ -303,7 +273,7 @@ export function AddDialog({
                           disabled={account.busy}
                           onClick={() => processLink(c.url, current.note)}
                         >
-                          {c.title} · {label(c.day)}
+                          {c.title} · {label(c.day, 'long', locale)}
                           <ArrowRight />
                         </button>
                       ))}
@@ -318,7 +288,7 @@ export function AddDialog({
                         disabled={account.busy}
                         onClick={() => processLink(current.url, current.note)}
                       >
-                        Look for events on this page
+                        {x.lookForEvents}
                       </button>
                     )}
                   {needsInput(current) && (
@@ -339,14 +309,14 @@ export function AddDialog({
                         rel="noopener noreferrer"
                         target="_blank"
                       >
-                        Open original on {new URL(current.url).hostname}
+                        {x.openOriginal(new URL(current.url).hostname)}
                       </a>
                       <PostInput value={post} setValue={setPost} />
                       <button className="primary" disabled={!post.trim()}>
-                        Preview event <ArrowRight />
+                        {x.preview} <ArrowRight />
                       </button>
                       <button type="button" className="link" onClick={() => edit(true)}>
-                        Enter details manually
+                        {x.manual}
                       </button>
                     </form>
                   )}
@@ -365,7 +335,7 @@ export function AddDialog({
                         className="secondary"
                         onClick={() => processLink(current.url, current.note)}
                       >
-                        Refresh status
+                        {x.refresh}
                       </button>
                     )}
                 </>
@@ -380,7 +350,7 @@ export function AddDialog({
                   account.setError('')
                 }}
               >
-                Back to submissions
+                {x.backToSubmissions}
               </button>
             </>
           )}
@@ -401,7 +371,7 @@ export function AddDialog({
                 links.some((link) => !link || assistedSource(link)) ||
                 new Set([url, ...links]).size !== links.length + 1
               ) {
-                account.setError('Use different public event pages for each source.')
+                account.setError(x.differentSources)
                 return
               }
               if (url && !cityFeed(url) && !duplicate && !sent)
@@ -417,13 +387,9 @@ export function AddDialog({
                 )
             }}
           >
-            <p>
-              {connected
-                ? 'Paste a public event page or social post. We’ll check for duplicates. Public web pages may be summarized by Z.ai or OpenAI.'
-                : 'Paste a public announcement to check for existing events. This preview saves submissions in your browser only.'}
-            </p>
+            <p>{connected ? x.intro : x.introDemo}</p>
             <label>
-              Event link
+              {x.link}
               <div className="url">
                 <Link2 />
                 <input
@@ -439,39 +405,32 @@ export function AddDialog({
                 />
               </div>
             </label>
-            {raw && !url && (
-              <p className="warning">
-                Use a public HTTPS link without private invitations or sign-in details.
-              </p>
-            )}
+            {raw && !url && <p className="warning">{x.invalidLink}</p>}
             {url && cityFeed(url) ? (
-              <p role="alert">City calendar imports are paused. Try a link from the organizer.</p>
+              <p role="alert">{x.cityPaused}</p>
             ) : duplicate ? (
               <>
                 <p>
-                  Already shared · <strong>{duplicate.title}</strong>
+                  {x.alreadyShared} · <strong>{duplicate.title}</strong>
                 </p>
                 <button className="primary" type="button" onClick={() => visit(duplicate.id)}>
-                  View discussion <ArrowRight />
+                  {x.viewDiscussion} <ArrowRight />
                 </button>
               </>
             ) : sent ? (
               <button type="button" className="secondary" onClick={() => show(sent)}>
-                {submissionStatus(sent)} · View submission <ArrowRight />
+                {submissionStatus(sent, t)} · {x.viewSubmission} <ArrowRight />
               </button>
             ) : (
               <>
                 {connected && url && !social && (
                   <details key={url}>
-                    <summary className="link cursor-pointer">Add other sources (optional)</summary>
+                    <summary className="link cursor-pointer">{x.otherSources}</summary>
                     <div className="stack mt-3">
-                      <p className="helper">
-                        Add up to two public pages about the same event. We’ll compare dates, city
-                        and title.
-                      </p>
+                      <p className="helper">{x.otherSourcesHint}</p>
                       {[2, 3].map((n) => (
                         <label key={n}>
-                          Event link {n}
+                          {x.linkN(n)}
                           <input
                             type="url"
                             name="related"
@@ -486,28 +445,27 @@ export function AddDialog({
                 {social && (
                   <>
                     <p className="helper">
-                      We’ll keep the {social} link as the source. Add the public announcement here
-                      so we can read it.
+                      {x.socialHint(social === 'Social media' ? x.socialMedia : social)}
                     </p>
                     <PostInput key={url} value={post} setValue={setPost} />
                   </>
                 )}
                 <label>
-                  Why share this event? (optional)
+                  {x.why}
                   <textarea
                     maxLength={280}
                     rows={3}
                     value={note}
                     onChange={(e) => write(e.target.value)}
-                    placeholder="Anyone want to join me?"
+                    placeholder={x.whyPlaceholder}
                   />
                 </label>
-                <p className="helper">Your note will be public if the event is published.</p>
+                <p className="helper">{x.noteHint}</p>
                 <button
                   className="primary"
                   disabled={!url || account.busy || (!!social && !post.trim())}
                 >
-                  {connected ? (social ? 'Preview event' : 'Check link') : 'Save demo submission'}
+                  {connected ? (social ? x.preview : x.checkLink) : x.saveDemo}
                   <ArrowRight />
                 </button>
                 {social && url && (
@@ -516,7 +474,7 @@ export function AddDialog({
                     className="link"
                     onClick={() => processLink(url, note.trim(), undefined, undefined, true)}
                   >
-                    Enter details manually
+                    {x.manual}
                   </button>
                 )}
               </>
@@ -524,11 +482,11 @@ export function AddDialog({
           </form>
           {!!account.profile.submissions.length && (
             <section className="stack">
-              <h3>My submissions</h3>
+              <h3>{x.mySubmissions}</h3>
               {account.profile.submissions.map((s) => (
                 <button className="submission" key={s.id} onClick={() => show(s)}>
                   <span>{s.draft?.title || s.url}</span>
-                  <b className="shrink-0">{submissionStatus(s)}</b>
+                  <b className="shrink-0">{submissionStatus(s, t)}</b>
                   {s.status === 'pending' ? <Clock3 /> : <ArrowRight />}
                 </button>
               ))}

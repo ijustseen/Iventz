@@ -4,32 +4,28 @@ import Link from 'next/link'
 import { EyeOff, ExternalLink, RotateCcw, X } from 'lucide-react'
 import { browserDatabase } from '@/lib/database'
 import {
-  actionLabels,
   allowed,
   decide,
   isAdmin,
   loadBoard,
   moment,
   noteLimit,
-  reasons,
   sampleBoard,
   sendDecision,
-  statusLabels,
   type Board,
   type Decision,
   type Report,
 } from '@/lib/moderation'
 
+import { useI18n } from './i18n'
+
 type Access = 'checking' | 'guest' | 'member' | 'admin' | 'failed'
 type Tab = 'open' | 'resolved' | 'log'
-const verbs: Record<Decision, string> = {
-  hide: 'Hide',
-  dismiss: 'Dismiss report',
-  restore: 'Restore',
-}
 const icons = { hide: EyeOff, dismiss: X, restore: RotateCcw }
 
 export function ModerationPanel() {
+  const { t } = useI18n()
+  const x = t.moderation
   const [db] = useState(browserDatabase)
   const [access, setAccess] = useState<Access>('checking')
   const [board, setBoard] = useState<Board | null>(null)
@@ -88,7 +84,7 @@ export function ModerationPanel() {
     setError('')
     try {
       if (db) {
-        await sendDecision(db, report.id, decision, note)
+        await sendDecision(db, report.id, decision, note, t)
         await refresh()
       } else {
         const next = decide(board, report.id, decision, note, new Date().toISOString())
@@ -107,22 +103,22 @@ export function ModerationPanel() {
   if (access !== 'admin' || !board)
     return (
       <section className="panel empty" aria-live="polite">
-        <h1>Moderation</h1>
-        {access === 'checking' && <p>Checking your access…</p>}
+        <h1>{x.title}</h1>
+        {access === 'checking' && <p>{x.checking}</p>}
         {access === 'guest' && (
           <>
-            <p>Sign in with an admin account on the home page, then open this page again.</p>
+            <p>{x.guest}</p>
             <Link className="primary" href="/">
-              Go to Iventz
+              {x.goHome}
             </Link>
           </>
         )}
-        {access === 'member' && <p>Your account does not have the admin role.</p>}
+        {access === 'member' && <p>{x.notAdmin}</p>}
         {(access === 'failed' || (access === 'admin' && !board)) && (
           <>
-            <p>Could not load the moderation queue.</p>
+            <p>{x.loadFailed}</p>
             <button className="secondary" onClick={() => window.location.reload()}>
-              Try again
+              {t.common.tryAgain}
             </button>
           </>
         )}
@@ -132,18 +128,18 @@ export function ModerationPanel() {
   const open = board.reports.filter((r) => r.status === 'open')
   const resolved = board.reports.filter((r) => r.status !== 'open')
   const tabs: [Tab, string, number][] = [
-    ['open', 'Open reports', open.length],
-    ['resolved', 'Resolved', resolved.length],
-    ['log', 'Audit trail', board.log.length],
+    ['open', x.open, open.length],
+    ['resolved', x.resolved, resolved.length],
+    ['log', x.log, board.log.length],
   ]
   const list = tab === 'open' ? open : resolved
   return (
     <div className="stack">
       <div className="moderation-head">
-        <h1>Moderation</h1>
-        {!db && <p className="helper">Local preview. Sample reports, nothing is saved.</p>}
+        <h1>{x.title}</h1>
+        {!db && <p className="helper">{x.preview}</p>}
       </div>
-      <div className="profile-tabs" role="group" aria-label="Moderation sections">
+      <div className="profile-tabs" role="group" aria-label={x.sections}>
         {tabs.map(([id, title, count]) => (
           <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
             {title} <span>{count}</span>
@@ -161,12 +157,8 @@ export function ModerationPanel() {
         list.map((report) => <ReportCard key={report.id} report={report} busy={busy} act={act} />)
       ) : (
         <section className="panel empty">
-          <h2>{tab === 'open' ? 'No open reports' : 'No resolved reports yet'}</h2>
-          <p className="helper">
-            {tab === 'open'
-              ? 'New reports from members appear here, oldest first.'
-              : 'Hidden, restored and dismissed reports appear here.'}
-          </p>
+          <h2>{tab === 'open' ? x.noOpen : x.noResolved}</h2>
+          <p className="helper">{tab === 'open' ? x.openHint : x.resolvedHint}</p>
         </section>
       )}
     </div>
@@ -182,33 +174,35 @@ function ReportCard({
   busy: boolean
   act: (report: Report, decision: Decision, note: string) => Promise<boolean>
 }) {
+  const { locale, t } = useI18n()
+  const x = t.moderation
   const [note, setNote] = useState('')
   const { event, comment } = report
   const hidden = comment ? comment.hidden : !event.visible
   const noteId = 'note-' + report.id
   return (
-    <article className="panel stack report-card" aria-label={'Report on ' + event.title}>
+    <article className="panel stack report-card" aria-label={x.reportOn(event.title)}>
       <div className="report-meta">
-        <span className="tag">{comment ? 'Comment' : 'Post'}</span>
-        <strong>{reasons[report.reason]}</strong>
+        <span className="tag">{comment ? x.comment : x.post}</span>
+        <strong>{t.report.reasons[report.reason]}</strong>
         <span className="helper">
-          Reported by {report.reporter} · {moment(report.created)}
+          {x.reportedBy(report.reporter, moment(report.created, locale))}
         </span>
-        <span className={'tag report-status ' + report.status}>{statusLabels[report.status]}</span>
+        <span className={'tag report-status ' + report.status}>{x.statuses[report.status]}</span>
       </div>
       {report.details && <p className="report-details">“{report.details}”</p>}
       <div className={'reported' + (hidden ? ' is-hidden' : '')}>
         {comment ? (
           <>
             <p className="helper">
-              Comment by {comment.author} · {moment(comment.created)} · on “{event.title}”
-              {!event.visible && ' (post hidden)'}
+              {x.commentBy(comment.author, moment(comment.created, locale), event.title)}
+              {!event.visible && x.postHidden}
             </p>
             <p className="reported-text">{comment.body}</p>
           </>
         ) : (
           <>
-            <p className="helper">Post shared by {event.author}</p>
+            <p className="helper">{x.sharedBy(event.author)}</p>
             <h2>{event.title}</h2>
             {event.note && <p className="reported-text">{event.note}</p>}
             {event.summary && <p>{event.summary}</p>}
@@ -216,40 +210,37 @@ function ReportCard({
         )}
         <div className="reported-links">
           {event.visible && (
-            <a href={'/?event=' + event.id + (comment ? '#comment-' + comment.id : '')}>
-              View on Iventz
-            </a>
+            <a href={'/?event=' + event.id + (comment ? '#comment-' + comment.id : '')}>{x.view}</a>
           )}
           {!comment && event.source && (
             <a href={event.source} target="_blank" rel="noopener noreferrer">
-              Original source <ExternalLink size={13} />
+              {x.originalSource} <ExternalLink size={13} />
             </a>
           )}
           <span className="helper">
-            {hidden
-              ? 'Hidden from the public'
-              : event.visible
-                ? 'Publicly visible'
-                : 'Not public while its post is hidden'}
+            {hidden ? x.hidden : event.visible ? x.visible : x.hiddenWithPost}
           </span>
         </div>
       </div>
       {report.resolved_at && (
         <p className="helper">
-          {statusLabels[report.status]} by {report.resolved_by ?? 'a former moderator'} ·{' '}
-          {moment(report.resolved_at)}
+          {x.resolvedBy(
+            x.statuses[report.status],
+            report.resolved_by,
+            moment(report.resolved_at, locale),
+          )}
         </p>
       )}
       {allowed(report).length > 0 && (
         <>
           <label htmlFor={noteId}>
-            Note for the audit trail (optional)
+            {x.note}
             <input
               id={noteId}
               value={note}
               maxLength={noteLimit}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Why this decision?"
+              placeholder={x.notePlaceholder}
             />
           </label>
           <div className="report-actions">
@@ -266,8 +257,8 @@ function ReportCard({
                 >
                   <Icon size={16} />
                   {decision === 'dismiss'
-                    ? verbs[decision]
-                    : verbs[decision] + (comment ? ' comment' : ' post')}
+                    ? x.actions.dismiss
+                    : x.actions[`${decision}${comment ? 'Comment' : 'Post'}`]}
                 </button>
               )
             })}
@@ -279,22 +270,22 @@ function ReportCard({
 }
 
 function AuditTrail({ board }: { board: Board }) {
+  const { locale, t } = useI18n()
+  const x = t.moderation
   if (!board.log.length)
     return (
       <section className="panel empty">
-        <h2>No decisions yet</h2>
-        <p className="helper">Every hide, restore and dismissal is recorded here.</p>
+        <h2>{x.noDecisions}</h2>
+        <p className="helper">{x.decisionsHint}</p>
       </section>
     )
   return (
     <ol className="panel audit-trail">
       {board.log.map((entry) => (
         <li key={entry.id}>
-          <time dateTime={entry.at}>{moment(entry.at)}</time>
+          <time dateTime={entry.at}>{moment(entry.at, locale)}</time>
           <p>
-            <b>{entry.actor}</b> · {actionLabels[entry.action].toLowerCase()}{' '}
-            {entry.target === 'post' ? 'the post' : 'a comment on'}{' '}
-            {entry.title ? '“' + entry.title + '”' : 'a deleted event'}
+            <b>{entry.actor}</b> · {x.entry(entry.action, entry.target, entry.title)}
             {entry.note && <span className="helper"> — {entry.note}</span>}
           </p>
         </li>

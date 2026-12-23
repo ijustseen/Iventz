@@ -1,3 +1,4 @@
+import { useI18n } from './i18n'
 // Match the real containers so the navigation and card columns stay put.
 export function ReactionsSkeleton({ compact = false }: { compact?: boolean }) {
   return (
@@ -74,10 +75,11 @@ export function SidebarSkeleton() {
 }
 
 export function CalendarSkeleton() {
+  const { t } = useI18n()
   return (
     <section className="calendar auto" aria-busy="true">
       <div className="head">
-        <h1>My calendar</h1>
+        <h1>{t.common.myCalendar}</h1>
       </div>
       <div className="chips" aria-hidden="true">
         {[0, 1, 2, 3].map((n) => (

@@ -133,6 +133,12 @@ test('the personal file matches My calendar and drops old history', () => {
   const entries = blocks(file)
   // One shared deadline, one plan and one saved date. The 2026 visit is gone.
   assert.equal(entries.length, 3)
+  // A deadline ages from its own date, not from the session it belongs to.
+  const later = blocks(plansFile(events, flags, origin, Date.parse('2027-06-20T12:00:00Z')))
+  assert.deepEqual(
+    later.map((b) => /UID:(.+)\r/.exec(b)![1]),
+    [id(11) + '@iventz', id(12) + '@iventz'],
+  )
   assert.equal(new Set(entries.map((e) => /UID:(.+)\r/.exec(e)![1])).size, 3)
   assert.match(file, /X-WR-CALNAME:Iventz plans\r\n/)
   assert.match(file, /SUMMARY:Saved: Robots[^\r]*\r\n[^]*?STATUS:TENTATIVE\r\nTRANSP:TRANSPARENT/)

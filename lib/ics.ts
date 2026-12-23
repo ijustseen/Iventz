@@ -115,7 +115,9 @@ export function eventFile({ event, slot }: Choice, origin: string, now: number) 
 export function plansFile(events: Listing[], flags: Flags, origin: string, now: number) {
   return calendarFile(
     plans(events, flags).filter(
-      (plan) => Date.parse(plan.slot.end ?? plan.slot.start) > now - history,
+      (plan) =>
+        Date.parse(plan.kind === 'deadline' ? plan.date : (plan.slot.end ?? plan.slot.start)) >
+        now - history,
     ),
     origin,
     now,

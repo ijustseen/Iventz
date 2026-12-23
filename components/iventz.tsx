@@ -203,7 +203,7 @@ export default function Iventz({
     const { event, slot } = choice
     if (view === 'feed' || scope) {
       const origin = scope ?? listingByKey(events, now, params.get('from'))
-      const suffix = origin ? '?from=' + listingKey(origin) : ''
+      const suffix = origin ? '?from=' + encodeURIComponent(listingKey(origin)) : ''
       navigate(eventPath(choice).slice(1) + suffix, !!featured)
       return
     }

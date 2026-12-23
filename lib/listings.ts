@@ -48,8 +48,11 @@ export function listingAt(events: Listing[], now: number, path: string) {
 }
 
 // Short name of the list a visitor came from, kept in the event link as ?from=.
-export const listingKey = (scope: Scope) =>
-  scope.topic ? listingPath(scope).slice('/events/'.length) : citySlug(scope.city ?? '')
+// It is not percent-encoded: the link encodes it and the query parser decodes it.
+export function listingKey({ topic, city }: Scope) {
+  const place = citySlug(city ?? '')
+  return topic ? 'topic/' + topicSlug(topic) + (place ? '/in/' + place : '') : place
+}
 
 export function listingByKey(events: Listing[], now: number, key: string | null) {
   return key ? listings(events, now).find((scope) => listingKey(scope) === key) : undefined

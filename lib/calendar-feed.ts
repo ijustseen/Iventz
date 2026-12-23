@@ -24,16 +24,11 @@ export async function removeFeed(db: Database) {
   if (error) throw error
 }
 
-// The database chooses the secret. Replacing it makes the previous address stop working.
+// The database chooses the secret and swaps it in one statement, so a failed request
+// leaves the previous address working.
 export async function createFeed(db: Database): Promise<string> {
-  const user_id = await owner(db)
-  const removed = await db.from('calendar_feeds').delete().eq('user_id', user_id)
-  if (removed.error) throw removed.error
-  const { data, error } = await db
-    .from('calendar_feeds')
-    .insert({ user_id })
-    .select('token')
-    .single()
-  if (error || !feedToken.test(data.token)) throw error ?? Error('Unexpected calendar link.')
-  return data.token
+  const { data, error } = await db.rpc('replace_calendar_feed')
+  if (error || typeof data !== 'string' || !feedToken.test(data))
+    throw error ?? Error('Unexpected calendar link.')
+  return data
 }

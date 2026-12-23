@@ -243,10 +243,15 @@ test('the feed address is private to its owner, revocable and reveals only their
   )
   // Replacing the row changes the address. Removing it turns the feed off.
   await db.exec(`reset role; set role authenticated; set test.uid='${alice}';
-    delete from calendar_feeds where user_id='${alice}'; insert into calendar_feeds(user_id) values ('${alice}')`)
-  const [next] = (await rows('select token from calendar_feeds')) as { token: string }[]
-  assert.notEqual(next.token, token)
+    delete from calendar_feeds where user_id='${alice}'`)
+  const [{ first }] = (await rows('select replace_calendar_feed() as first')) as { first: string }[]
+  const [next] = (await rows('select replace_calendar_feed() as token')) as { token: string }[]
+  assert.match(next.token, feedToken)
+  assert.equal(new Set([token, first, next.token]).size, 3)
+  assert.deepEqual(await rows('select token from calendar_feeds'), [next])
   await db.exec('set role anon')
+  await assert.rejects(rows('select replace_calendar_feed()'))
+  assert.equal(await read(first), null)
   assert.equal(await read(token), null)
   assert.ok(await read(next.token))
   await db.exec(`reset role; delete from auth.users where id='${alice}'; set role anon`)

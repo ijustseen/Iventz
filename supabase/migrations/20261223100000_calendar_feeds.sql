@@ -49,3 +49,14 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.calendar_feed(text) from public;
 grant execute on function public.calendar_feed(text) to anon,authenticated;
+
+-- Replacing the secret in one statement keeps the old address working if the request fails.
+create function public.replace_calendar_feed() returns text
+language sql security definer set search_path = '' as $$
+  insert into public.calendar_feeds(user_id) values ((select auth.uid()))
+  on conflict (user_id) do update
+    set token = replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), created = now()
+  returning token
+$$;
+revoke all on function public.replace_calendar_feed() from public, anon;
+grant execute on function public.replace_calendar_feed() to authenticated;

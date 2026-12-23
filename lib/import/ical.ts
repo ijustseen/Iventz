@@ -46,6 +46,15 @@ const zones: Record<string, string> = {
   'Central Europe Standard Time': 'Europe/Vienna',
 }
 
+function zone(property?: Property) {
+  if (/Z$/i.test(property?.value.trim() ?? '')) return 'UTC'
+  const id = property?.params.match(/;TZID=(?:"([^"]*)"|([^;]*))/i)
+  // A floating time follows the import rule for local times: Vienna.
+  if (!id) return 'Europe/Vienna'
+  const name = id[1] ?? id[2]
+  return zones[name] ?? name
+}
+
 function time(property?: Property) {
   const parts = property?.value.trim().match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/i)
   if (!parts) return ''
@@ -54,13 +63,10 @@ function time(property?: Property) {
   if (!hour) return date
   const local = `${date}T${hour}:${minute}:${second}`
   if (utc) return local + 'Z'
-  const zone = property!.params.match(/;TZID=(?:"([^"]*)"|([^;]*))/i)
-  // A floating time follows the import rule for local times: Vienna.
-  if (!zone) return local
-  const id = zone[1] ?? zone[2]
+  if (!/;TZID=/i.test(property!.params)) return local
   try {
     return Temporal.PlainDateTime.from(local)
-      .toZonedDateTime(zones[id] ?? id, { disambiguation: 'reject' })
+      .toZonedDateTime(zone(property), { disambiguation: 'reject' })
       .toInstant()
       .toString()
   } catch {
@@ -69,16 +75,13 @@ function time(property?: Property) {
   }
 }
 
-function endAfter(start: string, duration: string) {
+// Days follow the calendar of the event's own zone. Hours are exact.
+function endAfter(start: string, id: string, duration: string) {
   try {
-    const length = Temporal.Duration.from(duration)
-    return start.endsWith('Z')
-      ? Temporal.Instant.from(start)
-          .toZonedDateTimeISO('Europe/Vienna')
-          .add(length)
-          .toInstant()
-          .toString()
-      : Temporal.PlainDateTime.from(start).add(length).toString({ smallestUnit: 'second' })
+    const from = start.endsWith('Z')
+      ? Temporal.Instant.from(start).toZonedDateTimeISO(id)
+      : Temporal.PlainDateTime.from(start).toZonedDateTime(id, { disambiguation: 'reject' })
+    return from.add(Temporal.Duration.from(duration)).toInstant().toString()
   } catch {
     return ''
   }
@@ -117,7 +120,9 @@ export function calendarEvents(text: string) {
       startDate,
       endDate:
         time(find('DTEND')) ||
-        (duration && startDate.includes('T') ? endAfter(startDate, duration) : ''),
+        (duration && startDate.includes('T')
+          ? endAfter(startDate, zone(find('DTSTART')), duration)
+          : ''),
       description: value('DESCRIPTION'),
       eventStatus: value('STATUS'),
       location: { name: venue, address: { addressLocality: city } },

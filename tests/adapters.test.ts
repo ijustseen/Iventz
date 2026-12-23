@@ -207,6 +207,12 @@ test('iCalendar times use their zone and stay empty when the file is unclear', (
   assert.deepEqual([day.fields?.start, day.fields && day.day], ['', '2027-07-01'])
   const lasting = event('DTSTART:20270701T160000Z\r\nDURATION:PT1H30M')
   assert.equal(calendarEvents(lasting)[0].endDate, '2027-07-01T17:30:00Z')
+  const end = (start: string, duration: string) =>
+    calendarEvents(event(`DTSTART${start}\r\nDURATION:${duration}`))[0].endDate
+  assert.equal(end(':20270328T010000', 'PT3H'), '2027-03-28T03:00:00Z')
+  assert.equal(end(':20270327T120000Z', 'P1D'), '2027-03-28T12:00:00Z')
+  assert.equal(end(';TZID=Europe/Vienna:20270327T120000', 'P1D'), '2027-03-28T10:00:00Z')
+  assert.equal(end(';TZID=America/New_York:20270327T120000', 'P1D'), '2027-03-28T16:00:00Z')
   const reason = (lines: string) =>
     extractCalendar(event('DTSTART:20270701T160000Z\r\n' + lines)).reason
   assert.equal(reason('RRULE:FREQ=WEEKLY'), 'multiple_events')

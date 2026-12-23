@@ -94,6 +94,16 @@ const luma: Adapter = {
   },
 }
 
+// JKU editors sometimes put entry details in the contact field, which the page
+// publishes as the organizer.
+const entryNote =
+  /\b(?:eintritt|einlass|geöffnet|platzanzahl)\b|\bbegrenzte (?:plätze|teilnehm)|\banmeldung (?:ist )?(?:erforderlich|notwendig|nicht)\b|\b(?:free (?:admission|entry)|(?:admission|entry) (?:is )?free|doors open|limited (?:seats|places|capacity)|registration (?:is )?(?:required|not))\b/i
+const host = (value: string) =>
+  value
+    .split(/\s+\/\s+/)
+    .filter((part) => !entryNote.test(part))
+    .join(' / ')
+
 const jku: Adapter = {
   hosts: /^(?:www\.)?jku\.at$/,
   adapt($, found) {
@@ -112,7 +122,7 @@ const jku: Adapter = {
             ...event,
             name: plain(event.name),
             description: plain(event.description),
-            organizer: plain(record(event.organizer).name),
+            organizer: host(plain(record(event.organizer).name)),
             isAccessibleForFree:
               /\b(?:teilnahme|eintritt) (?:ist )?(?:kostenlos|kostenfrei|frei)\b|\b(?:participation|admission) is free\b/i.test(
                 plain(event.description),

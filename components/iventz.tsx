@@ -476,9 +476,9 @@ export default function Iventz({
                     Latest
                   </button>
                 </div>
-                {cities.length > 0 && (
+                {(cities.length > 0 || topicListings(events, now).length > 0) && (
                   <div className="city-links">
-                    <span>Events in</span>
+                    {cities.length > 0 && <span>Events in</span>}
                     {cities.slice(0, 6).map((name) => (
                       <Link key={name} href={cityPath(name)} prefetch={false}>
                         {name}

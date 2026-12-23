@@ -2351,6 +2351,9 @@ button:is(.report-post, .report-comment) {
   margin-inline: auto;
   padding-block: 32px 56px;
 }
+.moderation .profile-tabs span {
+  display: inline;
+}
 .moderation-head h1 {
   font-size: 26px;
 }

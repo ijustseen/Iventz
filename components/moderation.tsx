@@ -225,7 +225,13 @@ function ReportCard({
               Original source <ExternalLink size={13} />
             </a>
           )}
-          <span className="helper">{hidden ? 'Hidden from the public' : 'Publicly visible'}</span>
+          <span className="helper">
+            {hidden
+              ? 'Hidden from the public'
+              : event.visible
+                ? 'Publicly visible'
+                : 'Not public while its post is hidden'}
+          </span>
         </div>
       </div>
       {report.resolved_at && (

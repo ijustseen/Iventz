@@ -104,16 +104,16 @@ test('comments are limited per author and repeated text is refused', async (t) =
   await assert.rejects(say(one, '  see you THERE '), /duplicate_comment/)
   await say(two, 'See you there')
   for (const body of ['2', '3', '4']) await say(one, body)
+  await db.exec("delete from comments where body='4'")
   await assert.rejects(say(one, '6'), /rate_limit/)
   await db.exec(`set test.uid='${b}'`)
   await say(one, 'See you there')
   await db.exec(
-    `reset role; update comments set created=created-interval '2 minutes'; set role authenticated; set test.uid='${a}'`,
+    `reset role; update iventz_private.import_usage set at=at-interval '2 minutes'; set role authenticated; set test.uid='${a}'`,
   )
   await say(one, '6')
   await db.exec(`reset role;
-    insert into comments(user_id,event_id,body,created)
-      select '${a}','${one}','old '||n,now()-interval '2 hours' from generate_series(1,54) n;
+    insert into iventz_private.import_usage select '${a}',now()-interval '2 hours','comment' from generate_series(1,54);
     set role authenticated`)
   await assert.rejects(say(two, 'One more'), /rate_limit/)
 })
@@ -148,6 +148,7 @@ test('imports share one allowance per user and closed tables have row security',
     set role authenticated; set test.uid='${a}'`)
   await attempt()
   await db.exec(`reset role;
+    insert into iventz_private.import_usage select '${a}',now()-interval '3 hours','publish' from generate_series(1,200);
     insert into iventz_private.import_usage select '${a}',now()-interval '3 hours' from generate_series(1,119);
     set role authenticated`)
   await assert.rejects(attempt(), /rate_limit/)
@@ -197,6 +198,11 @@ test('automatic publication is limited per day', async (t) => {
     })
     return (await call('share', null, id)).rows[0].data.item.status
   }
+  // A post approved by a moderator leaves 'pending' and is not counted.
+  await db.exec(`reset role;
+    insert into submissions(user_id,url,status) values ('${a}','https://club.example/reviewed','pending');
+    update submissions set status='published' where url='https://club.example/reviewed';
+    set role authenticated`)
   for (let n = 0; n < 10; n++) {
     assert.equal(await share(n), 'published')
     // Keep the test clear of the separate ten-links-in-ten-minutes limit.
@@ -206,7 +212,7 @@ test('automatic publication is limited per day', async (t) => {
   }
   await assert.rejects(share(10), /rate_limit/)
   await db.exec(
-    `reset role; update events set published=published-interval '25 hours'; set role authenticated`,
+    `reset role; update iventz_private.import_usage set at=at-interval '25 hours'; set role authenticated`,
   )
   assert.equal(await share(11), 'published')
 })

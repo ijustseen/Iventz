@@ -52,7 +52,9 @@ export const policies: Record<PageName, Document> = {
           <p>
             You can stop using Iventz at any time. To close your account,{' '}
             <Link href="/contact?topic=deletion">request deletion</Link> from your account address.
-            A person will review the request. Signing out ends the session on this device.
+            A person will review the request. Signing out ends the session on this device. If you
+            signed in with Google, you can also remove Iventz’s access in your Google Account. The{' '}
+            <Link href="/privacy#google">Privacy Policy</Link> explains how.
           </p>
         </>,
       ),
@@ -192,9 +194,10 @@ export const policies: Record<PageName, Document> = {
             <li>
               <strong>Google sign-in.</strong> If you choose Google, Supabase receives an account
               identifier, email address and basic Google profile information, which may include a
-              name and photo. We use those details for authentication and account management. Your
-              public name is chosen separately. We do not request your Google Calendar, contacts or
-              Gmail messages.
+              name and photo. We use those details for authentication and account management
+              under Article 6(1)(b). Your public name is chosen separately. See{' '}
+              <Link href="/privacy#google">Google user data</Link> for storage, sharing and
+              deletion.
             </li>
             <li>
               <strong>Community contributions.</strong> We use submitted URLs, facts, notes, review
@@ -216,6 +219,59 @@ export const policies: Record<PageName, Document> = {
               processing.
             </li>
           </ul>
+        </>,
+      ),
+      section(
+        'google',
+        'Google user data',
+        <>
+          <p>
+            Google sign-in is optional. When you choose <strong>Continue with Google</strong>,
+            Iventz requests only the basic sign-in permissions <code>openid</code>,{' '}
+            <code>email</code> and <code>profile</code>. Google then shares your Google account
+            identifier, your email address and whether it is verified, your name and the link to
+            your profile picture. Iventz does not request or access your Google Calendar, Gmail,
+            contacts, Drive files or any other Google data.
+          </p>
+          <ul>
+            <li>
+              <strong>Use.</strong> We use this data only to create your Iventz account, sign you
+              in, recognize you when you return and contact you about your account or a request you
+              made. We do not use it for advertising, profiling or training AI models, and we do not
+              send it to Z.ai or OpenAI. Your Google name and picture are not shown to other
+              members. You choose a public name and photo yourself.
+            </li>
+            <li>
+              <strong>Storage.</strong> The data is stored with your account record in Supabase
+              Auth, in our project in Frankfurt, Germany. Your browser keeps the session described
+              in the {cookies}. Iventz does not store Google access tokens in its database and does
+              not use them to call Google services.
+            </li>
+            <li>
+              <strong>Sharing.</strong> We do not sell Google user data or transfer it to third
+              parties. Supabase processes it on our behalf as the hosting provider listed under{' '}
+              <Link href="/privacy#providers">Service providers and transfers</Link>. The operator
+              can view it only when needed to run the service, handle your request, investigate
+              abuse or meet a legal duty.
+            </li>
+            <li>
+              <strong>Retention and deletion.</strong> We keep the data while your account exists.
+              To delete it, <Link href="/contact?topic=deletion">request account deletion</Link> or
+              write to {email}. You can also remove Iventz’s access at any time under{' '}
+              <a href="https://myaccount.google.com/connections">
+                Third-party apps &amp; services
+              </a>{' '}
+              in your Google Account. Removing access stops future sign-ins with Google. It does not
+              delete your Iventz account.
+            </li>
+          </ul>
+          <p>
+            Our use of information received from Google APIs follows the{' '}
+            <a href="https://developers.google.com/terms/api-services-user-data-policy">
+              Google API Services User Data Policy
+            </a>
+            , including its Limited Use requirements.
+          </p>
         </>,
       ),
       section(

@@ -58,7 +58,7 @@ declare
   recent integer;
   daily integer;
 begin
-  perform pg_advisory_xact_lock(hashtextextended(new.user_id::text,3));
+  perform pg_advisory_xact_lock(hashtextextended(new.user_id::text,5));
   delete from iventz_private.import_usage
     where user_id=new.user_id and at<now()-interval '1 day';
   select count(*) filter (where at>now()-interval '1 minute'), count(*) into recent, daily

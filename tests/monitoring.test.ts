@@ -100,11 +100,11 @@ test('an event loses the user, cookies, body, headers, query and console output'
     'host-1',
     '42',
     'secret',
+    'dinner',
   ])
     assert.equal(text.includes(leak), false, leak)
   assert.equal(event.breadcrumbs?.length, 2)
   assert.equal(event.breadcrumbs?.[1].data?.to, '/?view=calendar')
-  assert.equal(
   assert.equal(scrubBreadcrumb({ category: 'http', message: 'GET' })?.message, 'GET')
 })
 

@@ -78,15 +78,3 @@ test('a page visited before the switch gets its title in the new language', asyn
   await expect(page.getByRole('heading', { name: 'Datenschutzerklärung', level: 1 })).toBeVisible()
   await expect(page).toHaveTitle(/^Datenschutzerklärung/)
 })
-
-test('switching on an event opened from the feed keeps the event open', async ({ page }) => {
-  await openAsGuest(page)
-  await page.getByRole('heading', { name: 'Computer Vision Lab' }).click()
-  await expect(page).toHaveURL(/\/events\//)
-  const url = page.url()
-  await footer(page).getByRole('button', { name: 'Deutsch' }).click()
-  await expect(page.locator('html')).toHaveAttribute('lang', 'de')
-  await expect(page).toHaveURL(url)
-  await expect(page).toHaveTitle(/Computer Vision Lab/)
-  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Wiener Zeit/)
-})

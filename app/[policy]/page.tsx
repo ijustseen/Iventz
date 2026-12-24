@@ -16,6 +16,7 @@ import { CookieSettingsButton } from '@/components/cookie-settings'
 import { ContactForm } from '@/components/contact-form'
 import { operator, policyLinks, updated, type PageName } from '@/lib/site'
 import { policies } from '@/lib/policies'
+import { PolicyTitle } from '@/components/i18n'
 import { requestDictionary } from '@/lib/i18n/server'
 import { dateLocales, type Dictionary } from '@/lib/i18n'
 import { indexable, noIndex } from '@/lib/seo'
@@ -79,6 +80,7 @@ export default async function Page({ params }: Props) {
   const doc = policies[page]
   return (
     <>
+      <PolicyTitle page={page} />
       <header className="bar">
         <div className="nav-wrap policies-bar">
           <Link href="/" className="brand" aria-label={t.common.home}>

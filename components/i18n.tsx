@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useContext, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Languages } from 'lucide-react'
 import { connected } from '@/lib/database'
 import {
@@ -52,11 +52,22 @@ export function SkipLink() {
   )
 }
 
+// A page opened again after a language switch can keep the title of its first visit.
+export function PolicyTitle({ page }: { page: (typeof policyLinks)[number][0] }) {
+  const { t } = useI18n()
+  const title = t.policy.titles[page] + ' · Iventz'
+  useEffect(() => {
+    document.title = title
+  }, [title])
+  return null
+}
+
 // The cookie is written only on this explicit choice, so it needs no consent banner.
 export function LanguageSwitcher() {
   const { locale, setLocale } = useContext(LocaleContext)
   const t = dictionaries[locale]
   const router = useRouter()
+  const path = usePathname() ?? '/'
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (!failed) return
@@ -74,8 +85,8 @@ export function LanguageSwitcher() {
     setFailed(!saved)
     if (next === locale) return
     setLocale(next)
-    // Server-rendered texts and page metadata follow the cookie, also on pages cached by the router.
-    if (saved) router.refresh()
+    // Legal, moderation and error pages have texts rendered on the server.
+    if (saved && path !== '/' && !path.startsWith('/events/')) router.refresh()
   }
   return (
     <>

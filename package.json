@@ -14,6 +14,7 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "test:linz": "python3 -B -m unittest discover -s tests",
+    "check:db": "node scripts/check-db.mjs",
     "typecheck": "next typegen && tsc --noEmit --tsBuildInfoFile .next/cache/typecheck.tsbuildinfo",
     "lint": "eslint app components lib scripts tests",
     "format": "prettier --write --single-quote --no-semi --print-width 100 app components lib scripts/*.ts tests/*.ts next.config.ts eslint.config.mjs postcss.config.mjs",

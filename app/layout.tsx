@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
+import { currentTheme, themeName } from '@/lib/preferences'
 import { CookieControls } from '@/components/cookie-settings'
 import { LocaleProvider, SiteFooter, SkipLink } from '@/components/i18n'
 import { Telemetry } from '@/components/telemetry'
@@ -22,9 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const locale = await requestLocale()
+  const [locale, jar] = await Promise.all([requestLocale(), cookies()])
   return (
-    <html lang={locale}>
+    <html lang={locale} data-theme={currentTheme(jar.get(themeName)?.value)}>
       <body>
         <LocaleProvider locale={locale}>
           <SkipLink />

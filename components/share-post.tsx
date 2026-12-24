@@ -37,7 +37,7 @@ function ShareDialog({ choice, close }: { choice: Choice; close: () => void }) {
   return (
     <Modal title={t.share.title} close={close}>
       <div className="share-preview">
-        <Cover art={event.cover} type={event.type} />
+        <Cover event={event} />
         <div>
           <p className="when">
             {slot.status === 'cancelled' && t.common.cancelled + ' · '}

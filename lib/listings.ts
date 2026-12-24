@@ -59,6 +59,20 @@ export function listingByKey(events: Listing[], now: number, key: string | null)
   return key ? listings(events, now).find((scope) => listingKey(scope) === key) : undefined
 }
 
+// On a directly loaded post we don't have the whole catalog. Only rebuild a
+// return route from fields of this post, never from an arbitrary query string.
+export function postListing(event: Listing, key: string | null): Scope | undefined {
+  if (!key) return
+  const candidates: Scope[] = []
+  const { city, topic } = event
+  if (citySlug(city)) candidates.push({ city })
+  if (topicSlug(topic)) {
+    candidates.push({ topic })
+    if (citySlug(city)) candidates.push({ topic, city })
+  }
+  return candidates.find((scope) => listingKey(scope) === key)
+}
+
 export function listingHeading({ topic, city }: Scope, locale: Locale = 'en') {
   return dictionaries[locale].listing.heading(topic, city)
 }

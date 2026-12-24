@@ -57,6 +57,34 @@ const en = {
     label: 'Language',
     failed: 'Could not save the language. Check your browser’s cookie settings.',
   },
+  settings: {
+    title: 'Settings',
+    back: 'Back to feed',
+    preferences: 'Preferences',
+    account: 'Account',
+    privacy: 'Privacy & data',
+    appearance: 'Appearance',
+    system: 'System',
+    light: 'Light',
+    dark: 'Dark',
+    themeHint: 'System follows your device’s light or dark mode.',
+    languageHint: 'Event descriptions stay in their original language.',
+    feedOrder: 'Feed order',
+    feedHint: 'Choose which feed opens first on this device.',
+    feedOff: 'Turn on “Remember feed order” in Cookie settings to save your choice.',
+    device: 'On this device',
+    saved: 'Changes saved',
+    failed: 'Your browser couldn’t save this preference. Check your cookie settings.',
+    guest: 'Sign in to edit your profile, personalize your feed and manage your calendar.',
+    guestData: 'Sign in to access your account data.',
+    plans: 'Manage your plans, calendar downloads and private subscription link.',
+    session: 'Current session',
+    cookieHint: 'Review what Iventz can store in this browser.',
+    on: 'On',
+    off: 'Off',
+    data: 'Your data',
+    help: 'Help & contact',
+  },
   meta: {
     siteTitle: 'Events in Linz and across Austria | Iventz',
     description:
@@ -474,7 +502,7 @@ const en = {
     settings: 'Cookie settings',
     title: 'Your cookie choices',
     noticeStart:
-      'We use essential storage for sign-in, your cookie choice and a language you pick. With permission, we’ll also remember your feed order for 180 days',
+      'We use essential storage for sign-in, cookie choices and the language and theme you select. With permission, we’ll also remember your feed order for 180 days',
     noticeStats: googleId
       ? ' and use Google Analytics cookies to count visits to public pages. No ads.'
       : ' and count visits anonymously, without cookies. No ads.',
@@ -488,7 +516,7 @@ const en = {
     essential: 'Essential storage',
     alwaysOn: 'Always on',
     essentialHint:
-      'Keeps you signed in when you request it and saves your privacy choice and the language you pick.',
+      'Keeps you signed in when you request it and saves your privacy choice, language and theme.',
     feed: 'Remember feed order',
     feedHint:
       'Reopen Latest or your default feed on your next visit. Turning this off removes the preference cookie.',

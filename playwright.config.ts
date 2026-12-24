@@ -30,6 +30,9 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SUPABASE_URL: '',
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: '',
+      NEXT_PUBLIC_SENTRY_DSN: '',
+      // The consent test intercepts both scripts on localhost.
+      NEXT_PUBLIC_VERCEL_ANALYTICS: 'true',
       IVENTZ_AI_PROVIDER: 'off',
       IVENTZ_PREVIEW: 'true',
       NEXT_TELEMETRY_DISABLED: '1',

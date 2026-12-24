@@ -1,4 +1,4 @@
-import { catalog } from '@/lib/catalog'
+import { singleEvent } from '@/lib/catalog'
 import { connected } from '@/lib/database'
 import { eventBySlug } from '@/lib/discovery'
 import { eventFile, fileResponse } from '@/lib/ics'
@@ -9,8 +9,8 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: Request, ctx: RouteContext<'/events/[slug]/event.ics'>) {
   const { slug } = await ctx.params
   const now = Date.now()
-  const { events } = await catalog(now)
-  const choice = eventBySlug(events, slug)
+  const event = await singleEvent({ slug }, now)
+  const choice = event && eventBySlug([event], slug)
   if (!choice) return new Response('Event not found', { status: 404 })
   // Sample events exist only on the host that serves the demo.
   const site = connected ? origin : new URL(req.url).origin

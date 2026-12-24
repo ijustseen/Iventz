@@ -6,6 +6,13 @@ import { dictionaries } from '../lib/i18n'
 const event = 'e957f71a-7bee-44cc-9cc8-6ee2cd903dc6'
 const session = '74d1451c-19fa-450b-a465-f337ab13837e'
 
+test('settings sign-in restores only known sections without private parameters', () => {
+  assert.equal(returnPath('/settings'), '/settings')
+  assert.equal(returnPath('/settings?section=account&code=x'), '/settings?section=account')
+  assert.equal(returnPath('/settings?section=https://example.org'), '/settings')
+  assert.equal(returnPath('/settings/../../admin'), '/')
+})
+
 test('sign-in preserves a selected session and the calendar day', () => {
   const search = '?view=search&event=' + event + '&session=' + session
   assert.equal(returnPath(search), '/' + search)

@@ -14,6 +14,7 @@ import {
   Pencil,
   Plus,
   Share2,
+  Settings,
 } from 'lucide-react'
 import {
   active,
@@ -206,6 +207,9 @@ function PrivateSidebar({
           <LockKeyhole size={15} />
         </div>
         <p className="helper">{account.email || x.demoAccount}</p>
+        <Link className="link mt-3" href="/settings?section=account" prefetch={false}>
+          <Settings size={16} /> {t.settings.title}
+        </Link>
         {account.profile.public_id &&
           events.some((e) => e.author_key === account.profile.public_id) && (
             <div className="mt-4">

@@ -68,6 +68,37 @@ const de: Dictionary = {
     failed:
       'Die Sprache konnte nicht gespeichert werden. Prüfe die Cookie-Einstellungen deines Browsers.',
   },
+  settings: {
+    title: 'Einstellungen',
+    back: 'Zurück zum Feed',
+    preferences: 'Darstellung',
+    account: 'Konto',
+    privacy: 'Datenschutz & Daten',
+    appearance: 'Erscheinungsbild',
+    system: 'System',
+    light: 'Hell',
+    dark: 'Dunkel',
+    themeHint: 'System übernimmt den hellen oder dunklen Modus deines Geräts.',
+    languageHint: 'Eventbeschreibungen bleiben in der Originalsprache.',
+    feedOrder: 'Feed-Reihenfolge',
+    feedHint: 'Wähle, welcher Feed auf diesem Gerät zuerst erscheint.',
+    feedOff:
+      'Aktiviere „Feed-Reihenfolge merken“ in den Cookie-Einstellungen, um deine Auswahl zu speichern.',
+    device: 'Auf diesem Gerät',
+    saved: 'Änderungen gespeichert',
+    failed:
+      'Dein Browser konnte diese Einstellung nicht speichern. Prüfe die Cookie-Einstellungen.',
+    guest:
+      'Melde dich an, um dein Profil zu bearbeiten, deinen Feed anzupassen und deinen Kalender zu verwalten.',
+    guestData: 'Melde dich an, um auf deine Kontodaten zuzugreifen.',
+    plans: 'Verwalte deine Pläne, Kalender-Downloads und deinen privaten Abo-Link.',
+    session: 'Aktuelle Sitzung',
+    cookieHint: 'Prüfe, was Iventz in diesem Browser speichern darf.',
+    on: 'Ein',
+    off: 'Aus',
+    data: 'Deine Daten',
+    help: 'Hilfe & Kontakt',
+  },
   meta: {
     siteTitle: 'Events in Linz und ganz Österreich | Iventz',
     description:
@@ -500,7 +531,7 @@ const de: Dictionary = {
     settings: 'Cookie-Einstellungen',
     title: 'Deine Cookie-Auswahl',
     noticeStart:
-      'Wir nutzen notwendigen Speicher für die Anmeldung, deine Cookie-Auswahl und eine von dir gewählte Sprache. Mit deiner Erlaubnis merken wir uns außerdem 180 Tage lang die Reihenfolge deines Feeds',
+      'Wir nutzen notwendigen Speicher für Anmeldung, Cookie-Auswahl, Sprache und Erscheinungsbild. Mit deiner Erlaubnis merken wir uns außerdem 180 Tage lang die Reihenfolge deines Feeds',
     noticeStats: googleId
       ? ' und zählen Besuche auf öffentlichen Seiten mit Cookies von Google Analytics. Keine Werbung.'
       : ' und zählen Besuche anonym, ohne Cookies. Keine Werbung.',
@@ -514,7 +545,7 @@ const de: Dictionary = {
     essential: 'Notwendiger Speicher',
     alwaysOn: 'Immer aktiv',
     essentialHint:
-      'Hält dich angemeldet, wenn du das möchtest, und speichert deine Datenschutz-Auswahl und die von dir gewählte Sprache.',
+      'Hält dich angemeldet, wenn du das möchtest, und speichert deine Datenschutz-Auswahl, Sprache und dein Erscheinungsbild.',
     feed: 'Feed-Reihenfolge merken',
     feedHint:
       'Öffnet beim nächsten Besuch wieder „Neueste“ oder deinen Standard-Feed. Wenn du das ausschaltest, wird das Präferenz-Cookie gelöscht.',

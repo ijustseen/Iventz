@@ -19,9 +19,13 @@ export function eventPath({ event, slot }: Choice) {
   return '/events/' + encodeURIComponent(slug(event.title) || 'event') + '-' + slot.id
 }
 
+export function sessionId(segment: string) {
+  return /-([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/.exec(segment)?.[1]
+}
+
 export function eventBySlug(events: Listing[], segment: string): Choice | undefined {
-  const id = segment.slice(-36)
-  if (!segment.endsWith('-' + id)) return
+  const id = sessionId(segment)
+  if (!id) return
   for (const event of events) {
     const slot = event.slots.find((s) => s.id === id)
     if (slot) return { event, slot }

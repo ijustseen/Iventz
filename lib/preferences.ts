@@ -5,6 +5,13 @@ import { googleId } from './google-analytics'
 const version = googleId ? 'ga1' : 'v2'
 export const choiceName = 'iventz_choice'
 export const feedName = 'iventz_feed'
+export const themeName = 'iventz_theme'
+export const themes = ['system', 'light', 'dark'] as const
+export type Theme = (typeof themes)[number]
+
+export function currentTheme(value?: string): Theme {
+  return value === 'light' || value === 'dark' ? value : 'system'
+}
 export const maxAge = 180 * 24 * 60 * 60
 type ReadCookie = (name: string) => string | undefined
 type WriteCookie = (name: string, value: string, seconds: number) => void

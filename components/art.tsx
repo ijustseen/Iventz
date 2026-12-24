@@ -1,3 +1,6 @@
+import Link from 'next/link'
+import { coverDesign, coverSvg } from '@/lib/cover'
+import type { Listing } from '@/lib/model'
 import Image from 'next/image'
 import { useState } from 'react'
 
@@ -100,70 +103,24 @@ export function Avatar({ name, src }: { name: string; src?: string }) {
   )
 }
 
-const swatches = ['#2747e3', '#f9be32', '#fc8673', '#192126', '#4b1f88']
-export function Cover({ art, type }: { art: number; type: string }) {
-  const index = swatches[art] ? art : 0
+export function Cover({ event }: { event: Pick<Listing, 'id' | 'type'> }) {
+  const design = coverDesign(event.id)
   return (
-    <span className="cover" aria-hidden style={{ background: swatches[index] }}>
-      <strong style={{ color: art === 1 || art === 2 ? '#351838' : '#efff99' }}>{type}</strong>
-      <svg viewBox="0 0 150 150" preserveAspectRatio="xMidYMid slice" fill="none">
-        {(index === 0 || index === 4) && (
-          <>
-            {Array.from({ length: 26 }, (_, i) => (
-              <ellipse
-                key={i}
-                cx="75"
-                cy="75"
-                rx="67"
-                ry={19 + i * 0.42}
-                transform={'rotate(' + i * 7.1 + ' 75 75)'}
-                stroke={index === 4 ? '#c8b8fc' : '#bcf2ff'}
-                strokeWidth="1.25"
-              />
-            ))}
-            <circle cx="75" cy="75" r="16" fill="#edff84" />
-          </>
-        )}
-        {index === 1 && (
-          <g transform="rotate(-20 75 75)">
-            {Array.from({ length: 7 }, (_, i) => (
-              <path
-                key={i}
-                transform={'translate(' + (i * 31 - 25) + ' 0)'}
-                d="M0 -40h19v65l-24 24v10l24-24v70l-24 24v10l24-24v85h-19v-41l-21 21v-45l21-21V86l-21 21V54l21-21Z"
-                fill={i % 2 ? '#fc5125' : '#23211b'}
-              />
-            ))}
-          </g>
-        )}
-        {index === 2 && (
-          <>
-            {Array.from({ length: 18 }, (_, i) => (
-              <path
-                key={i}
-                d={`M-50 ${27 + i * 6} Q15 ${-70 + i * 9} 66 ${60 + i * 5} T198 ${8 + i * 7}`}
-                stroke="#461a50"
-                strokeWidth="3"
-              />
-            ))}
-            <circle cx="101" cy="46" r="24" fill="#fff0be" />
-          </>
-        )}
-        {index === 3 &&
-          Array.from({ length: 22 }, (_, i) => (
-            <rect
-              key={i}
-              x={16 + i * 1.65}
-              y={16 + i * 1.65}
-              width={118 - i * 3.3}
-              height={118 - i * 3.3}
-              rx="8"
-              transform={'rotate(' + i * 4.2 + ' 75 75)'}
-              stroke={i % 3 ? '#b7ff91' : '#7b94ff'}
-              strokeWidth="1.6"
-            />
-          ))}
-      </svg>
+    <span className="cover" aria-hidden style={{ background: design.paper }}>
+      <strong style={{ color: design.ink }}>{event.type}</strong>
+      {coverSvg(design)}
     </span>
+  )
+}
+
+export function Brand({ label }: { label: string }) {
+  return (
+    <Link href="/" prefetch={false} className="brand" aria-label={label}>
+      <svg aria-hidden viewBox="0 0 32 32" fill="currentColor">
+        <path d="M3 10H10L15 24 11.9 30ZM12 10h7l3 7-4 8ZM23 2h7l-6 13-3.5-8Z" />
+        <circle cx="6" cy="5" r="3" />
+      </svg>
+      Iventz
+    </Link>
   )
 }

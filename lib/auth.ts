@@ -5,10 +5,20 @@ export const callbackPath = '/auth/callback'
 
 // The browser can contain arbitrary data. Rebuild a relative route from known fields.
 export function returnPath(search: string) {
+  if (search === '/settings' || search.startsWith('/settings?')) {
+    const section = new URLSearchParams(search.split('?')[1]).get('section')
+    return section === 'account' || section === 'privacy'
+      ? '/settings?section=' + section
+      : '/settings'
+  }
   if (search.startsWith('/events/')) {
     try {
       const path = decodeURIComponent(search.split(/[?#]/)[0])
-      if (/^\/events\/(?:(?:topic\/[\p{L}\p{N}-]{1,80}\/)?in\/[\p{L}\p{N}-]{1,80}|topic\/[\p{L}\p{N}-]{1,80}|[\p{L}\p{N}-]{1,80}-[0-9a-f-]{36})$/u.test(path))
+      if (
+        /^\/events\/(?:(?:topic\/[\p{L}\p{N}-]{1,80}\/)?in\/[\p{L}\p{N}-]{1,80}|topic\/[\p{L}\p{N}-]{1,80}|[\p{L}\p{N}-]{1,80}-[0-9a-f-]{36})$/u.test(
+          path,
+        )
+      )
         return encodeURI(path)
     } catch {
       return '/'
@@ -39,7 +49,12 @@ export function returnPath(search: string) {
 }
 
 export function beginSignIn() {
-  const target = location.pathname.startsWith('/events/') ? location.pathname : location.search
+  const target =
+    location.pathname === '/settings'
+      ? location.pathname + location.search
+      : location.pathname.startsWith('/events/')
+        ? location.pathname
+        : location.search
   localStorage.setItem(returnKey, returnPath(target))
   return location.origin + callbackPath
 }

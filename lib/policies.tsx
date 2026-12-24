@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { googleId } from './google-analytics'
 import type { ReactNode } from 'react'
 import { operator, type PageName } from './site'
+import { sentryDsn, statisticsEnabled } from './monitoring'
 
 type Document = { intro: string; sections: [string, string, ReactNode][] }
 function section(id: string, title: string, body: ReactNode): [string, string, ReactNode] {
@@ -186,16 +187,18 @@ export const policies: Record<PageName, Document> = {
               to deliver pages, diagnose failures and prevent abuse. These are legitimate interests
               under Article 6(1)(f). Search and filter text is processed in your browser.
             </li>
-            <li>
-              <strong>Error monitoring.</strong> If enabled, a failure in your browser or on our
-              server sends a technical report to Sentry. It holds the error text, code location,
-              page path without search or sign-in parameters, browser and system version, and the
-              recent technical steps before the failure. We remove email addresses, tokens, cookies,
-              form content and account identifiers before sending, do not ask Sentry to store your
-              IP address, and record no screen or session replay. Nothing is saved on your device
-              for this. We rely on our legitimate interest in a working and secure service under
-              Article 6(1)(f).
-            </li>
+            {sentryDsn && (
+              <li>
+                <strong>Error monitoring.</strong> When the site fails in your browser or on our
+                server, a technical report goes to Sentry. It holds the error text, code location,
+                page path without search or sign-in parameters, browser and system version, and the
+                recent technical steps before the failure. We remove email addresses, tokens,
+                cookies, form content and account identifiers before sending, do not ask Sentry to
+                store your IP address, and record no screen or session replay. Nothing is saved on
+                your device for this. We rely on our legitimate interest in a working and secure
+                service under Article 6(1)(f).
+              </li>
+            )}
             {googleId ? (
               <li>
                 <strong>Google Analytics 4.</strong> With your consent under Article 6(1)(a), we
@@ -207,14 +210,17 @@ export const policies: Record<PageName, Document> = {
                 settings.
               </li>
             ) : (
-              <li>
-                <strong>Anonymous statistics.</strong> Only if you allow it in Cookie settings,
-                Vercel Web Analytics and Speed Insights count page views and measure loading speed.
-                They receive the page path, referring site, browser, device type, system and
-                country, and set no cookies. Vercel derives a visitor hash from the request that
-                resets daily and is not stored in your browser. We see aggregated figures only and
-                do not link them to accounts. The legal basis is consent under Article 6(1)(a).
-              </li>
+              statisticsEnabled && (
+                <li>
+                  <strong>Anonymous statistics.</strong> Only if you allow it in Cookie settings,
+                  Vercel Web Analytics and Speed Insights count page views and measure loading
+                  speed. They receive the page path, referring site, browser, device type, system
+                  and country, and set no cookies. Vercel derives a visitor hash from the request
+                  that resets daily and is not stored in your browser. We see aggregated figures
+                  only and do not link them to accounts. The legal basis is consent under Article
+                  6(1)(a).
+                </li>
+              )
             )}
             <li>
               <strong>Account and personal tools.</strong> We use your email, account identifier,
@@ -245,8 +251,9 @@ export const policies: Record<PageName, Document> = {
             </li>
             <li>
               <strong>Optional choices.</strong> We rely on consent under Article 6(1)(a) for
-              remembering your feed order, {googleId ? 'Google Analytics' : 'anonymous statistics'}{' '}
-              and optional AI processing of your own personal data in pasted text. You may refuse or
+              remembering your feed order
+              {googleId ? ', Google Analytics' : statisticsEnabled && ', anonymous statistics'} and
+              optional AI processing of your own personal data in pasted text. You may refuse or
               withdraw consent without affecting earlier lawful processing.
             </li>
           </ul>
@@ -398,7 +405,8 @@ export const policies: Record<PageName, Document> = {
               When the site is served through{' '}
               <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, it handles connection,
               delivery and security data.
-              {!googleId &&
+              {statisticsEnabled &&
+                !googleId &&
                 ' With your permission it also provides Web Analytics and Speed Insights.'}{' '}
               This can include processing in the US.
             </li>
@@ -412,11 +420,13 @@ export const policies: Record<PageName, Document> = {
                 is independent of Google sign-in.
               </li>
             )}
-            <li>
-              <a href="https://sentry.io/privacy/">Sentry</a> (Functional Software, Inc.) receives
-              error reports if monitoring is enabled. We use its EU data region in Frankfurt. Sentry
-              is a US company and may access data from the US for support and security.
-            </li>
+            {sentryDsn && (
+              <li>
+                <a href="https://sentry.io/privacy/">Sentry</a> (Functional Software, Inc.) receives
+                error reports. We use its EU data region in Frankfurt. Sentry is a US company and
+                may access data from the US for support and security.
+              </li>
+            )}
           </ul>
           <p>
             Transfers outside the EEA require an applicable adequacy decision or another valid
@@ -457,7 +467,7 @@ export const policies: Record<PageName, Document> = {
               logs and backups follow the relevant provider’s security and recovery schedules. A
               deleted record may remain in a restricted backup until it rotates out.
             </li>
-            <li>When enabled, Sentry deletes error reports after 90 days at most.</li>
+            {sentryDsn && <li>Sentry deletes error reports after 90 days at most.</li>}
             {googleId ? (
               <li>
                 Google Analytics retains user and event data for two months for detailed analysis.
@@ -465,10 +475,12 @@ export const policies: Record<PageName, Document> = {
                 longer.
               </li>
             ) : (
-              <li>
-                Statistics contain no account data and are kept in aggregated form for the period of
-                our Vercel plan.
-              </li>
+              statisticsEnabled && (
+                <li>
+                  Statistics contain no account data and are kept in aggregated form for the period
+                  of our Vercel plan.
+                </li>
+              )
             )}
           </ul>
           <p>See the {cookies} for device storage periods and controls.</p>
@@ -509,8 +521,12 @@ export const policies: Record<PageName, Document> = {
   },
   cookies: {
     intro: googleId
-      ? 'Iventz uses essential storage for sign-in, language and cookie choices. Remembering feed order and Google Analytics cookies are separate, optional choices. We use no advertising cookies.'
-      : 'Iventz uses essential browser storage, including a language you pick, and one optional feed preference. With your permission we count visits anonymously, without cookies. We do not use advertising pixels, analytics cookies or cross-site tracking.',
+      ? 'Iventz uses essential storage for sign-in, language, theme and cookie choices. Remembering feed order and Google Analytics cookies are separate, optional choices. We use no advertising cookies.'
+      : 'Iventz uses essential browser storage, including the language and theme you pick, and one optional feed preference.' +
+        (statisticsEnabled
+          ? ' With your permission we count visits anonymously, without cookies.'
+          : '') +
+        ' We do not use advertising pixels, analytics cookies or cross-site tracking.',
     sections: [
       section(
         'choices',
@@ -518,8 +534,10 @@ export const policies: Record<PageName, Document> = {
         <>
           <p>
             You can browse, sign in and use your calendar with essential storage only. Remembering
-            feed order and measuring visits are optional. Choose each separately in Cookie settings
-            or use Allow all to enable both.
+            feed order{statisticsEnabled && ' and measuring visits'}{' '}
+            {statisticsEnabled ? 'are' : 'is'} optional.
+            {statisticsEnabled &&
+              ' Choose each separately in Cookie settings or use Allow all to enable both.'}
           </p>
           <p>
             You can change your choice at any time in <strong>Cookie settings</strong> in the
@@ -527,7 +545,8 @@ export const policies: Record<PageName, Document> = {
             next visit uses the default order.
             {googleId
               ? ' Turning off Google Analytics stops measurement and removes the analytics cookies. It does not erase past reports.'
-              : ' Turning off “Anonymous statistics” stops measurement immediately.'}
+              : statisticsEnabled &&
+                ' Turning off “Anonymous statistics” stops measurement immediately.'}
           </p>
         </>,
       ),
@@ -543,9 +562,14 @@ export const policies: Record<PageName, Document> = {
             </dd>
             <dt>iventz_lang · Essential cookie</dt>
             <dd>
-              Set only when you pick English or Deutsch in the footer. It stores that language code
-              for 180 days so the interface stays in the language you asked for. Without it, your
-              browser’s language setting decides and nothing is stored.
+              Set only when you pick English or Deutsch. It stores that language code for 180 days
+              so the interface stays in the language you asked for. Without it, your browser’s
+              language setting decides and nothing is stored.
+            </dd>
+            <dt>iventz_theme · Display setting</dt>
+            <dd>
+              Selecting Light or Dark in <strong>Settings</strong> stores that choice for 180 days
+              on this device. System removes this cookie and follows your device.
             </dd>
             <dt>iventz_feed · Optional cookie</dt>
             <dd>
@@ -592,19 +616,25 @@ export const policies: Record<PageName, Document> = {
               discovery pages. Google measures visits using the cookies listed above. We send page
               categories and leave out search terms. See the {privacy} for details.
             </p>
-          ) : (
+          ) : statisticsEnabled ? (
             <p>
-              <strong>Anonymous statistics are optional.</strong> While they are off, no measurement
-              script is loaded. When you allow them, Vercel Web Analytics and Speed Insights load a
-              script from this site and send page views and loading times. They store nothing in
-              cookies or local storage and do not follow you to other sites.
+              <strong>Anonymous statistics are optional.</strong> Only after you allow them, Vercel
+              Web Analytics and Speed Insights load a script from this site and send page views and
+              loading times. They store nothing in cookies or local storage and do not follow you to
+              other sites.
             </p>
+          ) : (
+            <p>Visitor statistics are disabled on this site.</p>
           )}
-          <p>
-            <strong>Error reports</strong> go to Sentry only if error monitoring is enabled. They
-            use no cookies or other device storage, so they have no switch here. The {privacy}{' '}
-            explains what a report contains and how to object.
-          </p>
+          {sentryDsn ? (
+            <p>
+              <strong>Error reports</strong> are sent to Sentry when something breaks. They use no
+              cookies or other device storage, so they have no switch here. The {privacy} explains
+              what a report contains and how to object.
+            </p>
+          ) : (
+            <p>Automated browser error reporting is disabled.</p>
+          )}
         </>,
       ),
       section(

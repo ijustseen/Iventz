@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, CalendarDays, Compass, MapPin, Plus, Search, X } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Compass, MapPin, Plus, Search, Settings, X } from 'lucide-react'
 import { useAccount } from '@/lib/account'
 import { rememberFeed } from '@/lib/preferences'
 import { eventTitle } from '@/lib/share'
@@ -24,6 +24,7 @@ import {
   listingPath,
   listingSchemaData,
   listingTitle,
+  postListing,
   relatedListings,
   topicListings,
 } from '@/lib/listings'
@@ -41,7 +42,7 @@ import {
   type Plan,
   type Submission,
 } from '@/lib/model'
-import { Avatar } from './art'
+import { Avatar, Brand } from './art'
 import { useI18n } from './i18n'
 import { Post, SearchResult, type Actions } from './post'
 import { Calendar, Sidebar } from './calendar'
@@ -65,15 +66,23 @@ const tabs = [
   ['calendar', CalendarDays],
 ] as const
 
+// A shared link is server-rendered with one post. Leaving it must load the
+// destination's data instead of changing the URL over the same single post.
+export function SinglePost(props: Props) {
+  const router = useRouter()
+  return <Iventz {...props} detailRouter={router} />
+}
+
 export default function Iventz({
   events,
   activity,
   now,
   initialLatest = false,
   siteOrigin,
-}: Props) {
+  detailRouter,
+}: Props & { detailRouter?: ReturnType<typeof useRouter> }) {
   const { locale, t } = useI18n()
-  const account = useAccount(events, activity)
+  const account = useAccount(events, activity, detailRouter ? now : undefined)
   const params = useSearchParams()
   const path = usePathname() ?? '/'
   const cities = useMemo(() => eventCities(events, now), [events, now])
@@ -84,7 +93,15 @@ export default function Iventz({
   const [modal, show] = useState<Dialog>(null)
   const [submission, setSubmission] = useState<Submission>()
   const member = params.get('member')
-  const [filters, setFilters] = useState<Filters>(emptyFilters)
+  const [filters, setFilters] = useState<Filters>(() => {
+    const day = params.get('day')
+    return view === 'search' &&
+      day &&
+      /^\d{4}-\d\d-\d\d$/.test(day) &&
+      Number.isFinite(Date.parse(day))
+      ? { ...emptyFilters, date: day, until: day }
+      : emptyFilters
+  })
   const [latest, sort] = useState(initialLatest)
   const [count, limit] = useState(8)
   const [message, notify] = useState('')
@@ -106,7 +123,11 @@ export default function Iventz({
   )
   const { profile, logged, restoring, failed } = account
   const guest = !logged && !restoring && !failed
-  const items = useMemo(() => plans(events, profile.flags), [events, profile.flags])
+  const items = useMemo(
+    () =>
+      plans(logged && account.schedule ? [...events, ...account.schedule] : events, profile.flags),
+    [events, profile.flags, logged, account.schedule],
+  )
   const interests = profile.interests
   const feed = useMemo(() => {
     const score = (item: Choice) => Number(interests.includes(item.event.topic))
@@ -157,7 +178,11 @@ export default function Iventz({
   const selectedDay =
     /^\d{4}-\d\d-\d\d$/.test(requested) && Number.isFinite(Date.parse(requested)) ? requested : ''
   const visible = view === 'search' ? results : feed
-  const guestItems: Plan[] = choices.map((c) => ({
+  const guestChoices =
+    !logged && detailRouter && account.schedule
+      ? search(account.schedule, emptyFilters, now)
+      : choices
+  const guestItems: Plan[] = guestChoices.map((c) => ({
     ...c,
     date: c.slot.start,
     kind: 'going',
@@ -170,6 +195,11 @@ export default function Iventz({
   }, [message])
   function navigate(path: string, replace = false) {
     const url = '/' + path
+    if (detailRouter) {
+      if (replace) detailRouter.replace(url)
+      else detailRouter.push(url)
+      return
+    }
     if (replace) window.history.replaceState(null, '', url)
     else window.history.pushState(null, '', url)
     window.scrollTo({ top: 0 })
@@ -178,7 +208,7 @@ export default function Iventz({
   function tab(name: string) {
     if (name === 'calendar' && guest) {
       show('login')
-      navigate('?view=calendar')
+      if (!detailRouter) navigate('?view=calendar')
       return
     }
     navigate(name === 'feed' ? '' : '?view=' + name)
@@ -203,7 +233,9 @@ export default function Iventz({
   function open(choice: Choice) {
     const { event, slot } = choice
     if (view === 'feed' || scope) {
-      const origin = scope ?? listingByKey(events, now, params.get('from'))
+      const origin = detailRouter
+        ? postListing(event, params.get('from'))
+        : (scope ?? listingByKey(events, now, params.get('from')))
       const suffix = origin ? '?from=' + encodeURIComponent(listingKey(origin)) : ''
       navigate(eventPath(choice).slice(1) + suffix, !!featured)
       return
@@ -224,6 +256,7 @@ export default function Iventz({
   }
   function go(day?: string) {
     if (!logged) {
+      if (detailRouter) return navigate('?view=search' + (day ? '&day=' + day : ''))
       update({ ...emptyFilters, date: day ?? '', until: day ?? '' })
       tab('search')
     } else navigate('?view=calendar' + (day ? '&day=' + day : ''))
@@ -255,19 +288,20 @@ export default function Iventz({
       }
     },
   }
-  const rail = restoring ? (
-    <SidebarSkeleton />
-  ) : failed ? null : (
-    <Sidebar
-      items={logged ? items : guestItems}
-      today={today}
-      open={open}
-      go={go}
-      now={now}
-      logged={logged}
-      signIn={() => show('login')}
-    />
-  )
+  const rail =
+    restoring || (detailRouter && account.db && !failed && account.schedule === undefined) ? (
+      <SidebarSkeleton />
+    ) : failed || account.schedule === null ? null : (
+      <Sidebar
+        items={logged ? items : guestItems}
+        today={today}
+        open={open}
+        go={go}
+        now={now}
+        logged={logged}
+        signIn={() => show('login')}
+      />
+    )
   const reset = () => {
     update(emptyFilters)
     tab('search')
@@ -282,13 +316,7 @@ export default function Iventz({
       )}
       <header className="bar">
         <div className="nav-wrap">
-          <Link href="/" className="brand" aria-label={t.common.home}>
-            <svg aria-hidden viewBox="0 0 32 32" fill="currentColor">
-              <path d="M3 10H10L15 24 11.9 30ZM12 10h7l3 7-4 8ZM23 2h7l-6 13-3.5-8Z" />
-              <circle cx="6" cy="5" r="3" />
-            </svg>
-            Iventz
-          </Link>
+          <Brand label={t.common.home} />
           <nav aria-label={t.nav.main}>
             {tabs.map(([id, Icon]) => (
               <button
@@ -305,10 +333,24 @@ export default function Iventz({
             <MapPin />
             {scope?.city || featured?.city || 'Linz'}
           </span>
-          <button className="primary add" disabled={restoring || failed} onClick={() => add()}>
+          <button
+            className="primary add"
+            aria-label={t.common.addEvent}
+            disabled={restoring || failed}
+            onClick={() => add()}
+          >
             <Plus />
-            {t.common.addEvent}
+            <span>{t.common.addEvent}</span>
           </button>
+          <Link
+            className="settings-link"
+            prefetch={false}
+            href="/settings"
+            aria-label={t.settings.title}
+            title={t.settings.title}
+          >
+            <Settings size={20} />
+          </Link>
           {restoring ? (
             <span className="user grid place-items-center" role="status">
               <span className="sr-only">{t.nav.loadingAccount}</span>
@@ -356,7 +398,9 @@ export default function Iventz({
                 className="back"
                 onClick={() => {
                   if (direct) {
-                    const previous = listingByKey(events, now, params.get('from'))
+                    const previous = detailRouter
+                      ? postListing(direct.event, params.get('from'))
+                      : listingByKey(events, now, params.get('from'))
                     navigate(previous ? listingPath(previous).slice(1) : '', true)
                     return
                   }

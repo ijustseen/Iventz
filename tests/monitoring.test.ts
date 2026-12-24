@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { policies } from '../lib/policies'
 import type { ErrorEvent } from '@sentry/nextjs'
 import {
   redact,
@@ -26,6 +28,17 @@ test('monitoring and statistics stay off without configuration', () => {
   assert.equal(sentryOptions().dsn, '')
   assert.equal(statisticsEnabled, false)
   assert.doesNotThrow(() => reportError(new Error('ignored')))
+})
+
+test('disabled services are not advertised as active in visitor policies', () => {
+  const html = [policies.privacy, policies.cookies]
+    .map(
+      (page) =>
+        page.intro + page.sections.map(([, , content]) => renderToStaticMarkup(content)).join(''),
+    )
+    .join('')
+  assert.doesNotMatch(html, /Sentry|Web Analytics|Speed Insights|Anonymous statistics/i)
+  assert.match(html, /Visitor statistics are disabled/)
 })
 
 test('error reports are sent without tracing or default personal data', () => {

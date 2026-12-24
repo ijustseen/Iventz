@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og'
+import { coverDesign, coverSvg } from './cover'
 import { eventBySlug } from './discovery'
 import { listingAt, listingEvents, listingHeading, type Scope } from './listings'
 import type { Listing } from './model'
@@ -14,7 +15,13 @@ export const fit = (text: string, max: number) => {
   return clean.length > max ? clean.slice(0, max - 1).trimEnd() + '…' : clean
 }
 
-export type Card = { label: string; title: string; facts: string[]; tone?: number }
+export type Card = {
+  label: string
+  title: string
+  facts: string[]
+  tone?: number
+  design?: ReturnType<typeof coverDesign>
+}
 
 export function eventCard(events: Listing[], slug: string): Card | undefined {
   const choice = eventBySlug(events, slug)
@@ -27,7 +34,7 @@ export function eventCard(events: Listing[], slug: string): Card | undefined {
       postPreview(choice).description,
       [event.organizer, event.price === 0 ? 'Free' : ''].filter(Boolean).join(' · '),
     ].filter(Boolean),
-    tone: event.cover,
+    design: coverDesign(event.id),
   }
 }
 
@@ -54,12 +61,13 @@ export const homeCard: Card = {
   facts: ['Meetups, workshops and conferences with dates, venues and registration deadlines'],
 }
 
-export function cardImage({ label, title, facts, tone = 0 }: Card) {
-  const background = tones[tone] ?? tones[0]
+export function cardImage({ label, title, facts, tone = 0, design }: Card) {
+  const background = design?.paper ?? tones[tone] ?? tones[0]
   const light = tone === 1 || tone === 2
-  const ink = light ? '#351838' : '#ffffff'
-  const accent = light ? '#351838' : '#efff99'
+  const ink = design?.ink ?? (light ? '#351838' : '#ffffff')
+  const accent = design?.ink ?? (light ? '#351838' : '#efff99')
   const heading = fit(title, 90)
+  const [small, medium, large] = design ? [48, 60, 78] : [60, 74, 92]
   return new ImageResponse(
     <div
       style={{
@@ -81,13 +89,23 @@ export function cardImage({ label, title, facts, tone = 0 }: Card) {
         <div style={{ marginLeft: 18, display: 'flex' }}>Iventz</div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', fontSize: 30, color: accent, marginBottom: 18 }}>
+        <div
+          style={{
+            display: 'flex',
+            fontSize: 30,
+            color: accent,
+            marginBottom: 18,
+            maxWidth: design ? 760 : 1056,
+          }}
+        >
           {fit(label, 60)}
         </div>
         <div
           style={{
             display: 'flex',
-            fontSize: heading.length > 60 ? 60 : heading.length > 32 ? 74 : 92,
+            maxWidth: design ? 760 : 1056,
+            fontSize: heading.length > 60 ? small : heading.length > 32 ? medium : large,
+            overflowWrap: 'break-word',
             lineHeight: 1.08,
             letterSpacing: -2,
           }}
@@ -102,6 +120,21 @@ export function cardImage({ label, title, facts, tone = 0 }: Card) {
           </div>
         ))}
       </div>
+      {design && (
+        <div
+          style={{
+            display: 'flex',
+            position: 'absolute',
+            top: 132,
+            right: 42,
+            overflow: 'hidden',
+            borderRadius: 28,
+            border: '2px solid ' + ink + '66',
+          }}
+        >
+          {coverSvg(design, 300)}
+        </div>
+      )}
     </div>,
     { ...size, headers: { 'cache-control': 'public, max-age=3600, s-maxage=3600' } },
   )

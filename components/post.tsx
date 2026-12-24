@@ -323,7 +323,7 @@ export function Post({
   }
   const content = (
     <>
-      <Cover art={event.cover} type={event.type} />
+      <Cover event={event} />
       <DateInfo event={event} slot={slot} detail={detail} />
     </>
   )
@@ -468,7 +468,7 @@ export function SearchResult({ choice, actions }: { choice: Choice; actions: Act
           {Number(day.slice(-2))}
           <small>{label(day, 'month', locale)}</small>
         </span>
-        <Cover art={event.cover} type={event.type} />
+        <Cover event={event} />
         <DateInfo event={event} slot={slot} compact />
       </a>
       <Controls choice={choice} actions={actions} />

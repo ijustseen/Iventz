@@ -6,7 +6,7 @@ import { accountExport } from '@/lib/account-export'
 import { CookieSettingsButton } from './cookie-settings'
 import { useI18n } from './i18n'
 
-export function AccountPrivacy({ account }: { account: Account }) {
+export function DataExport({ account }: { account: Account }) {
   const { t } = useI18n()
   const x = t.privacyPanel
   const [loading, setLoading] = useState(false)
@@ -32,22 +32,28 @@ export function AccountPrivacy({ account }: { account: Account }) {
     }
   }
   return (
+    <>
+      <button className="link" onClick={download} disabled={loading}>
+        <Download size={15} />
+        {loading ? x.preparing : x.download}
+      </button>
+      <p className="helper" role="status">
+        {message ? x[message] : x.hint}
+      </p>
+    </>
+  )
+}
+
+export function AccountPrivacy({ account }: { account: Account }) {
+  const { t } = useI18n()
+  const x = t.privacyPanel
+  return (
     <section className="panel privacy-panel">
       <div className="profile-heading">
         <h3>{x.title}</h3>
         <ShieldCheck size={17} />
       </div>
-      {account.db && (
-        <>
-          <button className="link" onClick={download} disabled={loading}>
-            <Download size={15} />
-            {loading ? x.preparing : x.download}
-          </button>
-          <p className="helper" role="status">
-            {message ? x[message] : x.hint}
-          </p>
-        </>
-      )}
+      {account.db && <DataExport account={account} />}
       <CookieSettingsButton className="link" />
       <Link href="/privacy#rights">{x.rights}</Link>
       {account.db && <Link href="/contact?topic=deletion">{x.deletion}</Link>}

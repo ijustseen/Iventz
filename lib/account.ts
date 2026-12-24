@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { connected, browserDatabase } from './database'
+import { otherPlans, upcoming } from './schedule'
 import {
   demoPhotos,
   photoSrc,
@@ -44,7 +45,12 @@ const empty: Profile = {
 const initial: State = { id: null, profile: empty, discussions: {}, likes: {}, media: {} }
 class ImportError extends Error {}
 
-export function useAccount(events: Listing[], activity: Record<string, Activity>) {
+// Settings needs the profile and sign-in state without loading catalog activity or submissions.
+export function useAccount(
+  events?: Listing[],
+  activity: Record<string, Activity> = {},
+  detailTime?: number,
+) {
   // Messages follow the interface language without restarting the account effects.
   const texts = useI18n().t.account
   const x = useRef(texts)
@@ -53,6 +59,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
   }, [texts])
   const [db] = useState(browserDatabase)
   const [account, setAccount] = useState<State>(initial)
+  const [schedule, setSchedule] = useState<Listing[] | null>()
   // Keep bylines current in the already loaded catalog, even after signing out.
   const [renamed, setRenamed] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -95,13 +102,17 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
         }
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
         const authors = [
-          ...new Set(events.flatMap((event) => (event.author_key ? [event.author_key] : []))),
+          ...new Set(events?.flatMap((event) => (event.author_key ? [event.author_key] : []))),
         ]
         const [social, p, r, s, images] = await Promise.all([
-          db.rpc('activity', { ids: events.map((e) => e.id) }).abortSignal(signal),
+          events?.length
+            ? db.rpc('activity', { ids: events.map((e) => e.id) }).abortSignal(signal)
+            : null,
           uid ? db.from('profiles').select(profileColumns).abortSignal(signal).maybeSingle() : null,
-          uid ? db.from('reactions').select('occurrence_id,kind').abortSignal(signal) : null,
-          uid
+          uid && events
+            ? db.from('reactions').select('occurrence_id,kind').abortSignal(signal)
+            : null,
+          uid && events
             ? db
                 .from('submissions')
                 .select('id,url,note,status,event_id,draft,reason,candidates')
@@ -110,21 +121,31 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
             : null,
           authors.length ? db.rpc('author_media', { members: authors }).abortSignal(signal) : null,
         ])
-        if (social.error) throw social.error
+        if (social?.error) throw social.error
         for (const item of images?.data ?? []) next.media[item.public_id] = item
-        for (const row of social.data) {
+        for (const row of social?.data ?? []) {
           next.discussions[row.event_id] = row.comments
           Object.assign(next.likes, row.counts)
         }
-        if (p && r && s) {
-          if (p.error || r.error || s.error) throw Error()
+        if (p) {
+          if (p.error || r?.error || s?.error) throw Error()
           const flags: Flags = {}
-          for (const item of r.data) (flags[item.occurrence_id] ??= {})[item.kind as Mark] = true
-          next.profile = { ...empty, ...p.data, flags, submissions: s.data }
+          for (const item of r?.data ?? [])
+            (flags[item.occurrence_id] ??= {})[item.kind as Mark] = true
+          next.profile = { ...empty, ...p.data, flags, submissions: s?.data ?? [] }
         }
         if (!disposed && version.current === seq) {
           setAccount(next)
           setStatus('ready')
+          if (detailTime !== undefined && events?.length) {
+            // Background work for the sidebar must not hold up sign-in or
+            // overwrite a reaction made while the request was in flight.
+            const request = uid
+              ? otherPlans(db, events[0], next.profile.flags, signal)
+              : upcoming(db, detailTime, signal)
+            const dates = await request.catch(() => null)
+            if (!disposed && version.current === seq) setSchedule(dates)
+          }
         }
       } catch {
         if (!disposed && version.current === seq) setStatus('failed')
@@ -142,6 +163,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
       // A guest can browse immediately. A member needs their interests before we rank the feed.
       setStatus(uid ? 'restoring' : 'guest-activity')
       setAccount(initial)
+      setSchedule(undefined)
       setBusy(false)
       setError('')
       setTimeout(() => void load(uid, seq, session?.user.email), 0)
@@ -151,7 +173,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
       controller.abort()
       subscription.unsubscribe()
     }
-  }, [db, events, attempt])
+  }, [db, events, attempt, detailTime])
 
   function commit(next: State) {
     if (!db) localStorage.setItem(localKey, JSON.stringify(next))
@@ -349,6 +371,7 @@ export function useAccount(events: Listing[], activity: Record<string, Activity>
   }
   return {
     db,
+    schedule,
     ready,
     restoring: status === 'restoring',
     failed: status === 'failed',

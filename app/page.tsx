@@ -1,4 +1,4 @@
-import { loadCatalog } from '@/lib/catalog'
+import { loadCatalog, singleEvent } from '@/lib/catalog'
 import CatalogView from '@/components/discovery'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -19,10 +19,11 @@ export async function generateMetadata({ searchParams }: PageProps<'/'>): Promis
 }
 
 export default async function Home({ searchParams }: PageProps<'/'>) {
-  const [data, params] = await Promise.all([loadCatalog(), searchParams])
+  const params = await searchParams
   // Old emails, reports and shared links still use event and session query parameters.
   if (params.event !== undefined) {
-    const event = data.events.find((e) => e.id === params.event)
+    if (typeof params.event !== 'string') notFound()
+    const event = await singleEvent({ event: params.event })
     if (!event) notFound()
     const slot =
       params.session === undefined
@@ -31,5 +32,5 @@ export default async function Home({ searchParams }: PageProps<'/'>) {
     if (!slot) notFound()
     redirect(eventPath({ event, slot }))
   }
-  return <CatalogView data={data} />
+  return <CatalogView data={await loadCatalog()} />
 }

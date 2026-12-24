@@ -22,7 +22,15 @@ function gtag() {
 const disabled = `ga-disable-${googleId}` as const
 let scriptState: 'idle' | 'loading' | 'ready' = 'idle'
 let configured = false
+let pendingStart: number | undefined
 let previous = ''
+
+function discardPendingConfig() {
+  if (pendingStart === undefined) return
+  window.dataLayer?.splice(pendingStart, 3)
+  pendingStart = undefined
+  configured = false
+}
 
 function clearCookies() {
   for (const name of ['_ga', '_ga_' + googleId.slice(2)]) {
@@ -36,29 +44,12 @@ function sync() {
   const page = analyticsPage(url)
   if (!consent?.statistics || !page) {
     window[disabled] = true
+    discardPendingConfig()
     previous = ''
     if (!consent?.statistics) clearCookies()
     return
   }
-  if (scriptState === 'idle') {
-    window[disabled] = false
-    scriptState = 'loading'
-    const script = document.createElement('script')
-    script.async = true
-    script.referrerPolicy = 'no-referrer'
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + googleId
-    script.onload = () => {
-      scriptState = 'ready'
-      sync() // Consent or route may have changed while the script loaded.
-    }
-    script.onerror = () => {
-      script.remove()
-      scriptState = 'idle'
-    }
-    document.head.append(script)
-    return
-  }
-  if (scriptState !== 'ready' || previous === url.pathname + page.path) return
+  if (previous === url.pathname + page.path) return
   window[disabled] = false
 
   const fields = {
@@ -66,7 +57,9 @@ function sync() {
     page_title: page.title + ' | Iventz',
     page_referrer: document.referrer && !previous ? new URL(document.referrer).origin : '',
   }
+  // Queue privacy settings and disable the automatic first view before gtag.js runs.
   if (!configured) {
+    if (scriptState !== 'ready') pendingStart = window.dataLayer?.length ?? 0
     gtag('consent', 'default', {
       analytics_storage: 'granted',
       ad_storage: 'denied',
@@ -85,9 +78,28 @@ function sync() {
       cookie_flags: location.protocol === 'https:' ? 'SameSite=Lax;Secure' : 'SameSite=Lax',
     })
     configured = true
-  } else {
-    gtag('set', fields)
   }
+  if (scriptState === 'idle') {
+    scriptState = 'loading'
+    const script = document.createElement('script')
+    script.async = true
+    script.referrerPolicy = 'no-referrer'
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + googleId
+    script.onload = () => {
+      scriptState = 'ready'
+      pendingStart = undefined
+      sync() // Consent or route may have changed while the script loaded.
+    }
+    script.onerror = () => {
+      discardPendingConfig()
+      script.remove()
+      scriptState = 'idle'
+    }
+    document.head.append(script)
+    return
+  }
+  if (scriptState === 'loading') return
+  gtag('set', fields)
   gtag('event', 'page_view', { ...fields, send_to: googleId })
   previous = url.pathname + page.path
 }

@@ -95,6 +95,13 @@ test('a delayed Google script cannot start measurement after withdrawal', async 
   const requested = page.waitForRequest('https://www.googletagmanager.com/**')
   await page.getByRole('button', { name: 'Allow all' }).click()
   await requested
+  // The real tag must see the opt-out from automatic views as soon as it executes.
+  expect((await commands(page))[2]).toEqual([
+    'config',
+    id,
+    expect.objectContaining({ send_page_view: false }),
+  ])
+  expect(await views(page)).toEqual([])
   await page.getByRole('contentinfo').getByRole('button', { name: 'Cookie settings' }).click()
   await dialog(page).getByRole('button', { name: 'Essential only' }).click()
   const finished = page.waitForResponse('https://www.googletagmanager.com/**')
@@ -102,4 +109,9 @@ test('a delayed Google script cannot start measurement after withdrawal', async 
   await finished
   await openTab(page, 'Search')
   expect(await commands(page)).toEqual([])
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Cookie settings' }).click()
+  await dialog(page).getByRole('checkbox', { name: 'Google Analytics' }).check()
+  await dialog(page).getByRole('button', { name: 'Save choices' }).click()
+  await expect.poll(() => views(page)).toHaveLength(1)
+  expect((await commands(page))[2][0]).toBe('config')
 })

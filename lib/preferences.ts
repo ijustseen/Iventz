@@ -1,5 +1,8 @@
+import { googleId } from './google-analytics'
+
 // Only the version, the choices and their expiry are necessary to remember a decision.
-// v2 added the separate choice for anonymous statistics. Older decisions are asked again.
+// Consent for cookieless Vercel statistics must never enable Google Analytics or vice versa.
+const version = googleId ? 'ga1' : 'v2'
 export const choiceName = 'iventz_choice'
 export const feedName = 'iventz_feed'
 export const maxAge = 180 * 24 * 60 * 60
@@ -10,11 +13,11 @@ export const consentEvent = 'iventz:consent'
 
 const seconds = () => Math.floor(Date.now() / 1000)
 export function decision(read: ReadCookie, now = seconds()) {
-  const match = /^v2\.(essential|preferences)\.([01])\.(\d{10})$/.exec(read(choiceName) ?? '')
-  if (!match) return null
-  const remaining = Number(match[3]) - now
+  const match = /^(v2|ga1)\.(essential|preferences)\.([01])\.(\d{10})$/.exec(read(choiceName) ?? '')
+  if (!match || match[1] !== version) return null
+  const remaining = Number(match[4]) - now
   if (remaining <= 0 || remaining > maxAge) return null
-  return { choice: match[1] as Choice, statistics: match[2] === '1', remaining }
+  return { choice: match[2] as Choice, statistics: match[3] === '1', remaining }
 }
 export function latestEnabled(read: ReadCookie, now = seconds()) {
   return decision(read, now)?.choice === 'preferences' && read(feedName) === 'latest'
@@ -42,7 +45,7 @@ export function choose(
   statistics = false,
 ) {
   if (value === 'essential') write(feedName, '', 0)
-  write(choiceName, `v2.${value}.${statistics ? 1 : 0}.${now + maxAge}`, maxAge)
+  write(choiceName, `${version}.${value}.${statistics ? 1 : 0}.${now + maxAge}`, maxAge)
   const stored = decision(read, now)
   if (stored?.choice !== value || stored.statistics !== statistics) return false
   if (latest !== undefined && value === 'preferences') persistFeed(latest, read, write, now)

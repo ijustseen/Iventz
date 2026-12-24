@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { googleId } from './google-analytics'
 import type { ReactNode } from 'react'
 import { operator, type PageName } from './site'
 
@@ -186,8 +187,8 @@ export const policies: Record<PageName, Document> = {
               under Article 6(1)(f). Search and filter text is processed in your browser.
             </li>
             <li>
-              <strong>Error monitoring.</strong> When the site fails in your browser or on our
-              server, a technical report goes to Sentry. It holds the error text, code location,
+              <strong>Error monitoring.</strong> If enabled, a failure in your browser or on our
+              server sends a technical report to Sentry. It holds the error text, code location,
               page path without search or sign-in parameters, browser and system version, and the
               recent technical steps before the failure. We remove email addresses, tokens, cookies,
               form content and account identifiers before sending, do not ask Sentry to store your
@@ -195,14 +196,26 @@ export const policies: Record<PageName, Document> = {
               for this. We rely on our legitimate interest in a working and secure service under
               Article 6(1)(f).
             </li>
-            <li>
-              <strong>Anonymous statistics.</strong> Only if you allow it in Cookie settings, Vercel
-              Web Analytics and Speed Insights count page views and measure loading speed. They
-              receive the page path, referring site, browser, device type, system and country, and
-              set no cookies. Vercel derives a visitor hash from the request that resets daily and
-              is not stored in your browser. We see aggregated figures only and do not link them to
-              accounts. The legal basis is consent under Article 6(1)(a).
-            </li>
+            {googleId ? (
+              <li>
+                <strong>Google Analytics 4.</strong> With your consent under Article 6(1)(a), we
+                count visits to the feed, search, event pages and listings. Google receives a page
+                category, time, referring site, browser and device details and pseudonymous cookie
+                IDs. Google processes your IP address to derive approximate location. We exclude
+                search text, account IDs, profiles, calendars and sign-in pages from page views. We
+                use no advertising features or Google signals. You can withdraw consent in Cookie
+                settings.
+              </li>
+            ) : (
+              <li>
+                <strong>Anonymous statistics.</strong> Only if you allow it in Cookie settings,
+                Vercel Web Analytics and Speed Insights count page views and measure loading speed.
+                They receive the page path, referring site, browser, device type, system and
+                country, and set no cookies. Vercel derives a visitor hash from the request that
+                resets daily and is not stored in your browser. We see aggregated figures only and
+                do not link them to accounts. The legal basis is consent under Article 6(1)(a).
+              </li>
+            )}
             <li>
               <strong>Account and personal tools.</strong> We use your email, account identifier,
               session and sign-in information to authenticate you. Your profile, optional photos,
@@ -212,8 +225,8 @@ export const policies: Record<PageName, Document> = {
             <li>
               <strong>Google sign-in.</strong> If you choose Google, Supabase receives an account
               identifier, email address and basic Google profile information, which may include a
-              name and photo. We use those details for authentication and account management
-              under Article 6(1)(b). Your public name is chosen separately. See{' '}
+              name and photo. We use those details for authentication and account management under
+              Article 6(1)(b). Your public name is chosen separately. See{' '}
               <Link href="/privacy#google">Google user data</Link> for storage, sharing and
               deletion.
             </li>
@@ -232,9 +245,9 @@ export const policies: Record<PageName, Document> = {
             </li>
             <li>
               <strong>Optional choices.</strong> We rely on consent under Article 6(1)(a) for
-              remembering your feed order, anonymous statistics and optional AI processing of your
-              own personal data in pasted text. You may refuse or withdraw consent without affecting
-              earlier lawful processing.
+              remembering your feed order, {googleId ? 'Google Analytics' : 'anonymous statistics'}{' '}
+              and optional AI processing of your own personal data in pasted text. You may refuse or
+              withdraw consent without affecting earlier lawful processing.
             </li>
           </ul>
         </>,
@@ -276,9 +289,7 @@ export const policies: Record<PageName, Document> = {
               <strong>Retention and deletion.</strong> We keep the data while your account exists.
               To delete it, <Link href="/contact?topic=deletion">request account deletion</Link> or
               write to {email}. You can also remove Iventz’s access at any time under{' '}
-              <a href="https://myaccount.google.com/connections">
-                Third-party apps &amp; services
-              </a>{' '}
+              <a href="https://myaccount.google.com/connections">Third-party apps &amp; services</a>{' '}
               in your Google Account. Removing access stops future sign-ins with Google. It does not
               delete your Iventz account.
             </li>
@@ -386,13 +397,25 @@ export const policies: Record<PageName, Document> = {
             <li>
               When the site is served through{' '}
               <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, it handles connection,
-              delivery and security data. With your permission it also provides Web Analytics and
-              Speed Insights. This can include processing in the US.
+              delivery and security data.
+              {!googleId &&
+                ' With your permission it also provides Web Analytics and Speed Insights.'}{' '}
+              This can include processing in the US.
             </li>
+            {googleId && (
+              <li>
+                Google Ireland Limited provides{' '}
+                <a href="https://policies.google.com/technologies/partner-sites">
+                  Google Analytics
+                </a>{' '}
+                for traffic reports when you opt in. Google may process data in the US. This choice
+                is independent of Google sign-in.
+              </li>
+            )}
             <li>
               <a href="https://sentry.io/privacy/">Sentry</a> (Functional Software, Inc.) receives
-              error reports. We use its EU data region in Frankfurt. Sentry is a US company and may
-              access data from the US for support and security.
+              error reports if monitoring is enabled. We use its EU data region in Frankfurt. Sentry
+              is a US company and may access data from the US for support and security.
             </li>
           </ul>
           <p>
@@ -434,10 +457,19 @@ export const policies: Record<PageName, Document> = {
               logs and backups follow the relevant provider’s security and recovery schedules. A
               deleted record may remain in a restricted backup until it rotates out.
             </li>
-            <li>
-              Sentry deletes error reports after 90 days at most. Statistics contain no account data
-              and are kept in aggregated form for the period of our Vercel plan.
-            </li>
+            <li>When enabled, Sentry deletes error reports after 90 days at most.</li>
+            {googleId ? (
+              <li>
+                Google Analytics retains user and event data for two months for detailed analysis.
+                Returning visits do not restart this period. Aggregate reports can remain available
+                longer.
+              </li>
+            ) : (
+              <li>
+                Statistics contain no account data and are kept in aggregated form for the period of
+                our Vercel plan.
+              </li>
+            )}
           </ul>
           <p>See the {cookies} for device storage periods and controls.</p>
         </>,
@@ -476,24 +508,26 @@ export const policies: Record<PageName, Document> = {
     ],
   },
   cookies: {
-    intro:
-      'Iventz uses essential browser storage, including a language you pick, and one optional feed preference. With your permission we count visits anonymously, without cookies. We do not use advertising pixels, analytics cookies or cross-site tracking.',
+    intro: googleId
+      ? 'Iventz uses essential storage for sign-in, language and cookie choices. Remembering feed order and Google Analytics cookies are separate, optional choices. We use no advertising cookies.'
+      : 'Iventz uses essential browser storage, including a language you pick, and one optional feed preference. With your permission we count visits anonymously, without cookies. We do not use advertising pixels, analytics cookies or cross-site tracking.',
     sections: [
       section(
         'choices',
         'Your choice',
         <>
           <p>
-            Essential storage supports the functions you request. The optional feed preference and
-            anonymous statistics are off until you allow them in the notice or turn them on
-            separately in Cookie settings. You can continue browsing, sign in and use your calendar
-            with essential storage only.
+            You can browse, sign in and use your calendar with essential storage only. Remembering
+            feed order and measuring visits are optional. Choose each separately in Cookie settings
+            or use Allow all to enable both.
           </p>
           <p>
-            Open <strong>Cookie settings</strong> in the footer to change your choice at any time.
-            Selecting “Essential only” removes the feed cookie immediately. The current tab stays
-            open. Your next fresh visit uses the default order. Turning off “Anonymous statistics”
-            stops measurement immediately.
+            You can change your choice at any time in <strong>Cookie settings</strong> in the
+            footer. “Essential only” removes the feed cookie. The current tab stays open and your
+            next visit uses the default order.
+            {googleId
+              ? ' Turning off Google Analytics stops measurement and removes the analytics cookies. It does not erase past reports.'
+              : ' Turning off “Anonymous statistics” stops measurement immediately.'}
           </p>
         </>,
       ),
@@ -518,6 +552,15 @@ export const policies: Record<PageName, Document> = {
               Stores Latest or the default Discover / For you order. It expires with your choice,
               within 180 days. It contains no search terms, topics or event IDs.
             </dd>
+            {googleId && (
+              <>
+                <dt>_ga and _ga_{googleId.slice(2)} · Optional Google Analytics cookies</dt>
+                <dd>
+                  These first-party cookies distinguish browsers and keep track of visits. They
+                  expire with your choice or sooner, within 180 days.
+                </dd>
+              </>
+            )}
             <dt>sb-…-auth-token · Essential local storage</dt>
             <dd>
               Supabase stores session information for your requested sign-in on this browser. It is
@@ -543,16 +586,24 @@ export const policies: Record<PageName, Document> = {
         'measurement',
         'Statistics and error reports',
         <>
+          {googleId ? (
+            <p>
+              Only after you allow Google Analytics do we load the Google tag on public event and
+              discovery pages. Google measures visits using the cookies listed above. We send page
+              categories and leave out search terms. See the {privacy} for details.
+            </p>
+          ) : (
+            <p>
+              <strong>Anonymous statistics are optional.</strong> While they are off, no measurement
+              script is loaded. When you allow them, Vercel Web Analytics and Speed Insights load a
+              script from this site and send page views and loading times. They store nothing in
+              cookies or local storage and do not follow you to other sites.
+            </p>
+          )}
           <p>
-            <strong>Anonymous statistics are optional.</strong> While they are off, no measurement
-            script is loaded. When you allow them, Vercel Web Analytics and Speed Insights load a
-            script from this site and send page views and loading times. They store nothing in
-            cookies or local storage and do not follow you to other sites.
-          </p>
-          <p>
-            <strong>Error reports</strong> are sent to Sentry when something breaks. They use no
-            cookies or other device storage, so they have no switch here. The {privacy} explains
-            what a report contains and how to object.
+            <strong>Error reports</strong> go to Sentry only if error monitoring is enabled. They
+            use no cookies or other device storage, so they have no switch here. The {privacy}{' '}
+            explains what a report contains and how to object.
           </p>
         </>,
       ),

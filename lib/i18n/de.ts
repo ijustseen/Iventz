@@ -1,4 +1,5 @@
 import type { Dictionary } from './en'
+import { googleId } from '../google-analytics'
 
 // Austrian German, informal "du". Event titles, notes and comments stay in their original language.
 const topics = {
@@ -500,7 +501,9 @@ const de: Dictionary = {
     title: 'Deine Cookie-Auswahl',
     noticeStart:
       'Wir nutzen notwendigen Speicher für die Anmeldung, deine Cookie-Auswahl und eine von dir gewählte Sprache. Mit deiner Erlaubnis merken wir uns außerdem 180 Tage lang die Reihenfolge deines Feeds',
-    noticeStats: ' und zählen Besuche anonym, ohne Cookies. Keine Werbung.',
+    noticeStats: googleId
+      ? ' und zählen Besuche auf öffentlichen Seiten mit Cookies von Google Analytics. Keine Werbung.'
+      : ' und zählen Besuche anonym, ohne Cookies. Keine Werbung.',
     noticeNoStats: '. Keine Werbung, keine Analyse.',
     change: 'Ändern kannst du das jederzeit in den ',
     essentialOnly: 'Nur notwendige',
@@ -514,14 +517,17 @@ const de: Dictionary = {
       'Hält dich angemeldet, wenn du das möchtest, und speichert deine Datenschutz-Auswahl und die von dir gewählte Sprache.',
     feed: 'Feed-Reihenfolge merken',
     feedHint:
-      'Öffnet beim nächsten Besuch wieder „Neueste“ oder deinen Standard-Feed. Wenn du das ausschaltest, wird das Präferenz-Cookie gelöscht. Iventz verwendet keine Werbe- oder Analyse-Cookies.',
-    statistics: 'Anonyme Statistik',
-    statisticsHint:
-      'Zählt Seitenaufrufe und Ladezeiten mit Vercel Web Analytics und Speed Insights. Keine Cookies, kein Werbeprofil. Solange das aus ist, wird nichts geladen.',
+      'Öffnet beim nächsten Besuch wieder „Neueste“ oder deinen Standard-Feed. Wenn du das ausschaltest, wird das Präferenz-Cookie gelöscht.',
+    statistics: googleId ? 'Google Analytics' : 'Anonyme Statistik',
+    statisticsHint: googleId
+      ? 'Google erhält die Kategorie der öffentlichen Seite, die verweisende Website und Gerätedaten. Analyse-Cookies unterscheiden Besuche bis zu 180 Tage lang. Keine Werbung. Beim Ausschalten endet die Messung und die Cookies werden gelöscht.'
+      : 'Zählt Seitenaufrufe und Ladezeiten mit Vercel Web Analytics und Speed Insights. Keine Cookies, kein Werbeprofil. Solange das aus ist, wird nichts geladen.',
     save: 'Auswahl speichern',
-    savedAll: 'Feed-Präferenzen und anonyme Statistik aktiviert.',
+    savedAll: googleId
+      ? 'Feed-Präferenzen und Google Analytics aktiviert.'
+      : 'Feed-Präferenzen und anonyme Statistik aktiviert.',
     savedFeed: 'Feed-Präferenzen aktiviert.',
-    savedStatistics: 'Anonyme Statistik aktiviert.',
+    savedStatistics: googleId ? 'Google Analytics aktiviert.' : 'Anonyme Statistik aktiviert.',
     savedEssential: 'Nur notwendiger Speicher ist aktiv.',
     failed:
       'Deine Auswahl konnte nicht gespeichert werden. Prüfe die Cookie-Einstellungen deines Browsers.',

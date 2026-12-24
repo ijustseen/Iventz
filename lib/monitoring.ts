@@ -1,8 +1,9 @@
 import type { Breadcrumb, ErrorEvent, init } from '@sentry/nextjs'
+import { googleId } from './google-analytics'
 
 // Reports must describe the fault, never the person who met it.
 export const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN || ''
-export const statisticsEnabled = process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === 'true'
+export const statisticsEnabled = !!googleId || process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === 'true'
 
 const email = /[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+/g
 const token =

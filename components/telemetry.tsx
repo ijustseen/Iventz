@@ -1,7 +1,9 @@
 'use client'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import { googleId } from '@/lib/google-analytics'
+import { GoogleAnalytics } from './google-analytics'
 import { safeUrl } from '@/lib/monitoring'
 import { consentEvent, readCookie, statisticsAllowed } from '@/lib/preferences'
 
@@ -12,8 +14,18 @@ function send<T extends { url: string }>(event: T) {
   return { ...event, url: url.origin + safeUrl(url.pathname + url.search) }
 }
 
-// Nothing is loaded from Vercel until the visitor allows anonymous statistics.
 export function Telemetry() {
+  return googleId ? (
+    <Suspense fallback={null}>
+      <GoogleAnalytics />
+    </Suspense>
+  ) : (
+    <VercelTelemetry />
+  )
+}
+
+// Nothing is loaded from Vercel until the visitor allows anonymous statistics.
+function VercelTelemetry() {
   const [allowed, setAllowed] = useState(false)
   // Loading speed describes the page load itself, so it needs a permission given before it.
   const [fromStart, setFromStart] = useState(false)

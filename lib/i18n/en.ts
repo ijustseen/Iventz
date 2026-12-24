@@ -1,3 +1,5 @@
+import { googleId } from '../google-analytics'
+
 // English is the source dictionary. The German one must have exactly the same keys.
 const en = {
   common: {
@@ -473,7 +475,9 @@ const en = {
     title: 'Your cookie choices',
     noticeStart:
       'We use essential storage for sign-in, your cookie choice and a language you pick. With permission, we’ll also remember your feed order for 180 days',
-    noticeStats: ' and count visits anonymously, without cookies. No ads.',
+    noticeStats: googleId
+      ? ' and use Google Analytics cookies to count visits to public pages. No ads.'
+      : ' and count visits anonymously, without cookies. No ads.',
     noticeNoStats: '. No ads or analytics.',
     change: 'Change this anytime in ',
     essentialOnly: 'Essential only',
@@ -487,14 +491,17 @@ const en = {
       'Keeps you signed in when you request it and saves your privacy choice and the language you pick.',
     feed: 'Remember feed order',
     feedHint:
-      'Reopen Latest or your default feed on your next visit. Turning this off removes the preference cookie. Iventz uses no advertising or analytics cookies.',
-    statistics: 'Anonymous statistics',
-    statisticsHint:
-      'Counts page views and loading speed with Vercel Web Analytics and Speed Insights. No cookies, no advertising profile. Nothing is loaded while this is off.',
+      'Reopen Latest or your default feed on your next visit. Turning this off removes the preference cookie.',
+    statistics: googleId ? 'Google Analytics' : 'Anonymous statistics',
+    statisticsHint: googleId
+      ? 'Google receives public page categories, referring sites and device details. Analytics cookies distinguish visits for up to 180 days. No ads. Switch this off to stop measurement and remove these cookies.'
+      : 'Counts page views and loading speed with Vercel Web Analytics and Speed Insights. No cookies, no advertising profile. Nothing is loaded while this is off.',
     save: 'Save choices',
-    savedAll: 'Feed preferences and anonymous statistics enabled.',
+    savedAll: googleId
+      ? 'Feed preferences and Google Analytics enabled.'
+      : 'Feed preferences and anonymous statistics enabled.',
     savedFeed: 'Feed preferences enabled.',
-    savedStatistics: 'Anonymous statistics enabled.',
+    savedStatistics: googleId ? 'Google Analytics enabled.' : 'Anonymous statistics enabled.',
     savedEssential: 'Only essential storage is active.',
     failed: 'Could not save your choice. Check your browser’s cookie settings.',
   },

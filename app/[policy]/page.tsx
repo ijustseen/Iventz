@@ -71,7 +71,8 @@ export default async function Page({ params }: Props) {
   const [page] = lookup((await params).policy)
   const { locale, t } = await requestDictionary()
   const title = t.policy.titles[page]
-  const date = new Date(updated + ' UTC').toLocaleDateString(dateLocales[locale], {
+  const revision = page === 'privacy' || page === 'cookies' ? '24 December 2026' : updated
+  const date = new Date(revision + ' UTC').toLocaleDateString(dateLocales[locale], {
     timeZone: 'UTC',
     day: 'numeric',
     month: 'long',

@@ -52,6 +52,16 @@ export function SkipLink() {
   )
 }
 
+// A page opened again after a language switch can keep the title of its first visit.
+export function PolicyTitle({ page }: { page: (typeof policyLinks)[number][0] }) {
+  const { t } = useI18n()
+  const title = t.policy.titles[page] + ' · Iventz'
+  useEffect(() => {
+    document.title = title
+  }, [title])
+  return null
+}
+
 // The cookie is written only on this explicit choice, so it needs no consent banner.
 export function LanguageSwitcher() {
   const { locale, setLocale } = useContext(LocaleContext)

@@ -67,3 +67,14 @@ test('a missing event page follows a language switch', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Seite nicht gefunden' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Zurück zu Iventz' })).toBeVisible()
 })
+
+test('a page visited before the switch gets its title in the new language', async ({ page }) => {
+  await openAsGuest(page)
+  await footer(page).getByRole('link', { name: 'Privacy Policy' }).click()
+  await expect(page).toHaveTitle(/^Privacy Policy/)
+  await page.goBack()
+  await footer(page).getByRole('button', { name: 'Deutsch' }).click()
+  await footer(page).getByRole('link', { name: 'Datenschutzerklärung' }).click()
+  await expect(page.getByRole('heading', { name: 'Datenschutzerklärung', level: 1 })).toBeVisible()
+  await expect(page).toHaveTitle(/^Datenschutzerklärung/)
+})

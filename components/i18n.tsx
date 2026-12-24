@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useContext, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { Languages } from 'lucide-react'
 import { connected } from '@/lib/database'
 import {
@@ -57,7 +57,6 @@ export function LanguageSwitcher() {
   const { locale, setLocale } = useContext(LocaleContext)
   const t = dictionaries[locale]
   const router = useRouter()
-  const path = usePathname() ?? '/'
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (!failed) return
@@ -75,8 +74,8 @@ export function LanguageSwitcher() {
     setFailed(!saved)
     if (next === locale) return
     setLocale(next)
-    // Legal, moderation and error pages have texts rendered on the server.
-    if (saved && path !== '/' && !path.startsWith('/events/')) router.refresh()
+    // Server-rendered texts and page metadata follow the cookie, also on pages cached by the router.
+    if (saved) router.refresh()
   }
   return (
     <>

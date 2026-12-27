@@ -628,8 +628,17 @@ a.feature:hover {
 }
 .compose > div {
   background: var(--wash);
-  padding: 5px 5px 5px 14px;
+  padding-right: 6px;
   border-radius: 24px;
+}
+.compose > div:has(input:focus) {
+  outline: 2px solid var(--brand);
+  input {
+    outline: none;
+  }
+}
+.compose .primary {
+  flex: none;
 }
 .compose .primary,
 .close {
@@ -637,7 +646,6 @@ a.feature:hover {
   min-height: 32px;
   padding: 0;
 }
-.compose input,
 .search input,
 .url input {
   min-width: 0;
@@ -851,6 +859,10 @@ label.search input,
   padding: 0;
   border: 0;
   background: transparent;
+}
+.compose input {
+  min-height: 44px;
+  padding: 0 10px 0 15px;
 }
 label.check {
   flex-direction: row;

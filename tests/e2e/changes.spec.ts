@@ -30,6 +30,55 @@ test('owner previews and updates a post with the same link identity', async ({ p
   await expect(lab).toContainText('JKU Lab 2')
 })
 
+test('only authors can delete, with explicit confirmation and persistent cleanup', async ({
+  page,
+}) => {
+  const title = 'Robotics Open Lab'
+  await page.setViewportSize({ width: 320, height: 780 })
+  await openAsGuest(page)
+  await expect(button(page, 'Delete post')).toHaveCount(0)
+  await signInAsDemo(page)
+  await expect(button(page, 'Delete post')).toHaveCount(1)
+  await expect(
+    view(page, 'Computer Vision Lab').getByRole('button', { name: 'Delete post' }),
+  ).toHaveCount(0)
+  const post = view(page, title)
+  await save(post, title).click()
+  await expect(save(post, title)).toHaveAttribute('aria-pressed', 'true')
+  await post.getByRole('button', { name: 'Delete post' }).click()
+  await expect(dialog(page)).toContainText(title)
+  await expect(dialog(page)).toContainText('all dates')
+  await click(page, 'Cancel')
+  await expect(post).toBeVisible()
+  await profileButton(page).click()
+  await post.getByRole('button', { name: 'Delete post' }).click()
+  await expect(dialog(page)).toBeVisible()
+  expect(await dialog(page).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await dialog(page).getByRole('button', { name: 'Delete post' }).click()
+  await expect(toast(page)).toContainText('Post deleted')
+  await expect(page.getByRole('heading', { name: 'Share your first event' })).toBeVisible()
+  await click(page, 'Saved')
+  await expect(page.getByRole('heading', { name: 'No saved events yet' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'No saved events yet' })).toBeVisible()
+  await page.getByRole('button', { name: 'Feed', exact: true }).click()
+  await expect(post).toHaveCount(0)
+  await expect(view(page, 'Computer Vision Lab')).toBeVisible()
+})
+
+test('deleting from a shared post URL returns to a working feed', async ({ page }) => {
+  await signInAsDemo(page)
+  const post = view(page, 'Robotics Open Lab')
+  const href = await post.locator('a.feature').getAttribute('href')
+  await page.goto(href!)
+  await post.getByRole('button', { name: 'Delete post' }).click()
+  await dialog(page).getByRole('button', { name: 'Delete post' }).click()
+  await expect(page).toHaveURL('/')
+  await expect(profileButton(page)).toBeVisible()
+  await expect(view(page, 'Computer Vision Lab')).toBeVisible()
+  await expect(post).toHaveCount(0)
+})
+
 test('members can suggest corrections without replacing the public original', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 })
   await openAsGuest(page)

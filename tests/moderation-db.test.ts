@@ -450,3 +450,75 @@ test("post changes are versioned, private until accepted and notify saved plans 
   assert.equal((await inbox()).notices.length, 0);
   await assert.rejects(mutate("suggest", { city: "Madrid" }, 4), /unavailable/);
 });
+
+test("only the credited author can delete a post and free its source for reimport", async (t) => {
+  const { db, as, one, rows } = await setup(t);
+  const url = "https://example.org/1";
+  const secondSlot = id(44);
+  const remove = (revision = 0, target = event) =>
+    one(`select delete_post('${target}',${revision})`);
+  await db.exec(`
+    select set_config('request.headers',json_build_object('x-iventz-import',value)::text,false) from iventz_private.import_key;
+    insert into submissions(user_id,url,event_id,status,note) values
+      ('${alice}','${url}','${event}','published','owner'),
+      ('${bob}','${url}','${event}','linked','my private note');
+    insert into submissions(user_id,url,status,reason,candidates)
+      values ('${bob}','https://example.org/extra','pending','possible_match','[{"id":"${event}","title":"Lab"}]');
+    insert into occurrences(id,event_id,"start") values ('${secondSlot}','${event}',now()+interval '2 days');
+    insert into reactions values ('${bob}','${slot}','save'),('${alice}','${secondSlot}','going');
+    insert into event_notices(user_id,occurrence_id,kind) values ('${bob}','${slot}','changed');
+    update events set author_key=(select public_id from profiles where user_id='${alice}') where id='${draft}';
+    update profiles set alias='Alice' where user_id='${bob}';
+  `);
+  await as(null);
+  await assert.rejects(remove(), /permission denied/);
+  await as(admin);
+  await assert.rejects(remove(), /unavailable/);
+  await as(bob);
+  await one(
+    `select change_event('${slot}',0,'suggest','{"city":"Vienna"}','Club confirmed')`,
+  );
+  await one(`select report_content('${event}','incorrect')`);
+  await assert.rejects(remove(), /unavailable/);
+  await as(alice);
+  await assert.rejects(
+    rows(`delete from events where id='${event}'`),
+    /permission denied/,
+  );
+  await assert.rejects(remove(0, draft), /unavailable/);
+  await assert.rejects(remove(1), /stale_revision/);
+  assert.equal(await one("select count(*)::int from occurrences"), 2);
+  await remove();
+  await assert.rejects(remove(), /unavailable/);
+  assert.equal(await one("select count(*)::int from submissions"), 0);
+  await db.exec("reset role");
+  for (const table of [
+    "occurrences",
+    "comments",
+    "reactions",
+    "event_edits",
+    "event_notices",
+    "reports",
+  ]) {
+    assert.equal(await one(`select count(*)::int from ${table}`), 0, table);
+  }
+  assert.equal(await one("select id from events"), draft);
+  await as(bob);
+  assert.equal(
+    await one(`select note from submissions where url='${url}'`),
+    "my private note",
+  );
+  assert.equal(
+    await one(
+      "select count(*)::int from submissions where status='pending' and event_id is null and candidates='[]'",
+    ),
+    2,
+  );
+  for (const member of [alice, bob]) {
+    await as(member);
+    assert.equal(
+      await one(`select import_link('start','${url}')->>'process'`),
+      "true",
+    );
+  }
+});

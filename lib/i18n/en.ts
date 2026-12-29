@@ -211,6 +211,13 @@ const en = {
   },
   changes: {
     edit: 'Edit post',
+    deletePost: 'Delete post',
+    deleteTitle: 'Delete this post?',
+    deleteHint:
+      'This permanently removes all dates, comments, reactions and calendar entries for this post on Iventz. It won’t cancel the event or anyone’s registration with the organizer.',
+    deleting: 'Deleting…',
+    deleted: 'Post deleted',
+    deleteFailed: 'Could not delete this post. Please try again.',
     suggest: 'Suggest an edit',
     edited: 'Edited',
     updated: 'Post updated',
@@ -307,6 +314,7 @@ const en = {
     shared: (ago: string) => 'Shared ' + ago,
     tags: 'Event tags',
     open: (title: string) => 'Open ' + title,
+    openSource: (title: string) => 'Open the original event page for ' + title + ' in a new tab',
     reportEvent: (title: string) => 'Report event ' + title,
     chooseSession: 'Choose a session',
     organizer: 'Organizer',

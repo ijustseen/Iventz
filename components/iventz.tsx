@@ -65,7 +65,7 @@ import { Calendar, Sidebar } from './calendar'
 import SearchPanel from './search'
 import { Login, ProfileDialog } from './dialogs'
 import { Notifications } from './notifications'
-import { ChangeDialog } from './changes'
+import { ChangeDialog, DeletePostDialog } from './changes'
 import { AddDialog } from './submission'
 import ProfilePage, { ProfileSkeleton } from './profile'
 import { CalendarSkeleton, SidebarSkeleton } from './skeletons'
@@ -151,12 +151,16 @@ export default function Iventz({
 }: Props & { detailRouter?: ReturnType<typeof useRouter> }) {
   const { locale, t } = useI18n()
   const account = useAccount(catalog, activity, detailRouter ? now : undefined)
-  const events = useMemo(
-    () =>
-      account.modified ? catalog.map((event) => account.modified?.[event.id] ?? event) : catalog,
-    [catalog, account.modified],
-  )
+  const events = useMemo(() => {
+    const visible = account.deleted?.length
+      ? catalog.filter((event) => !account.deleted?.includes(event.id))
+      : catalog
+    return account.modified
+      ? visible.map((event) => account.modified?.[event.id] ?? event)
+      : visible
+  }, [catalog, account.deleted, account.modified])
   const [editing, setEditing] = useState<Choice>()
+  const [deleting, setDeleting] = useState<Listing>()
   const params = useSearchParams()
   const path = usePathname() ?? '/'
   const cities = useMemo(() => eventCities(events, now), [events, now])
@@ -338,6 +342,11 @@ export default function Iventz({
   }
   const actions: Actions = {
     account,
+    remove: (event) => {
+      if (!account.mine(event)) return
+      account.setError('')
+      setDeleting(event)
+    },
     edit: (choice) => {
       if (gate()) {
         account.setError('')
@@ -700,6 +709,28 @@ export default function Iventz({
           </>
         )}
       </main>
+      {deleting && logged && (
+        <DeletePostDialog
+          key={account.sessionKey}
+          event={deleting}
+          account={account}
+          close={() => {
+            account.setError('')
+            setDeleting(undefined)
+          }}
+          deleted={() => {
+            setDeleting(undefined)
+            if (direct) navigate('', true, 'All')
+            else if (requestedEvent) {
+              const q = new URLSearchParams(params.toString())
+              q.delete('event')
+              q.delete('session')
+              navigate(q.size ? '?' + q.toString() : '', true)
+            }
+            notify(t.changes.deleted)
+          }}
+        />
+      )}
       {editing && logged && (
         <ChangeDialog
           key={account.sessionKey}
@@ -740,7 +771,7 @@ export default function Iventz({
           open={open}
         />
       )}
-      {!modal && !editing && (message || account.error) && (
+      {!modal && !editing && !deleting && (message || account.error) && (
         <div className="toast" role="status">
           {account.error || message}
           <button

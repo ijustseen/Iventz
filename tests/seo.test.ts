@@ -77,6 +77,24 @@ test('HTML links let a visitor browse the feed, the city, and a specific date wi
   assert.doesNotMatch(page.html(), /Sign in to comment|Write a comment/)
 })
 
+test('only the detail card links the whole event preview to the primary source', () => {
+  const event = { ...lab, sources: ['https://other.example/event'] }
+  const feed = render('/', [event])
+  assert.equal(feed('a.feature').attr('href'), eventPath(first))
+  const detail = render(eventPath(second), [event])
+  const card = detail('a.feature')
+  assert.equal(card.attr('href'), event.source)
+  assert.equal(card.attr('target'), '_blank')
+  assert.match(card.attr('rel') ?? '', /noopener noreferrer/)
+  assert.equal(card.find('.cover, time.when, h1, .meta, .summary').length, 5)
+  assert.equal(card.find('a, button').length, 0)
+  assert.equal(detail('.event-sources a').length, 2)
+
+  const announcement = render(eventPath(first), [{ ...lab, source: null }])
+  assert.equal(announcement('div.feature h1').text(), lab.title)
+  assert.equal(announcement('a.feature').length, 0)
+})
+
 test('discovery excludes private views, samples, cancelled and expired sessions', () => {
   const cancelled = { ...second.slot, status: 'cancelled' as const }
   const expired = { ...first.slot, end: '2027-01-01T01:00:00Z', start: '2027-01-01T00:00:00Z' }

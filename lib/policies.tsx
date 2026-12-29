@@ -97,7 +97,9 @@ export const policies: Record<PageName, Document> = {
           <p>
             Delete your own comments using the bin button. Use Edit post to update your note or
             correct event facts. Other members can suggest an edit for you or a moderator to review.
-            Check the organizer’s announcement before accepting. To request removal,{' '}
+            Check the organizer’s announcement before accepting. Delete post permanently removes
+            your post, all its dates, comments, reactions and plans on Iventz. Registrations with
+            the organizer stay in place. To request removal of someone else’s post,{' '}
             <Link href="/contact?topic=correction">send us the link</Link>. Public event facts may
             still be available independently of your contribution.
           </p>
@@ -471,10 +473,11 @@ export const policies: Record<PageName, Document> = {
             </li>
             <li>
               Submission history, including drafts and source links, is kept to support review,
-              prevent duplicates and document attribution while the account exists. A preview’s
-              30-minute publication window does not delete its record. We do not store the original
-              page HTML, uploaded image or pasted text as a separate submission field. Extracted
-              fields can contain parts of that text.
+              prevent duplicates and document attribution while the account exists. Deleting your
+              post removes your submission for it. Other members keep their own submitted links and
+              notes. A preview’s 30-minute publication window does not delete its record. We do not
+              store the original page HTML, uploaded image or pasted text as a separate submission
+              field. Extracted fields can contain parts of that text.
             </li>
             <li>
               We retain your edits and suggestions for review until the related session or your

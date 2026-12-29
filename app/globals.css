@@ -2893,8 +2893,14 @@ a.setting-row {
   gap: 4px 12px;
   align-items: center;
 }
-.change-post {
+.post-tools {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.change-post {
   display: inline-flex;
   min-height: 32px;
   color: var(--soft);
@@ -2909,6 +2915,13 @@ a.setting-row {
 }
 .change-post:hover {
   color: var(--brand);
+}
+.delete-post:is(:hover, :focus-visible) {
+  color: light-dark(#b42332, #ff9aa5);
+}
+.primary.confirm-delete {
+  background: #b42332;
+  color: #fff;
 }
 dialog:has(.change-context),
 dialog:has(.notice-list) {

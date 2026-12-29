@@ -53,6 +53,7 @@ from (values ('public.is_admin()',false),('public.moderation_queue(boolean,integ
              ('public.moderation_history(integer)',false),('public.moderate(uuid,text,text)',false),
              ('public.report_content(uuid,text,text,uuid)',false),
              ('public.change_event(uuid,integer,text,jsonb,text,uuid)',false),
+             ('public.delete_post(uuid,integer)',false),
              ('public.pending_edits(boolean)',false),('public.event_inbox(uuid[],boolean)',false),
              ('public.calendar_feed(text)',true),('public.replace_calendar_feed()',false)) t(signature,guest)
 where has_function_privilege('authenticated',to_regprocedure(signature),'execute') is not true

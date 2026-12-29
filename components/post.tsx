@@ -45,6 +45,7 @@ function eventClick(e: React.MouseEvent<HTMLAnchorElement>, actions: Actions, ch
 export type Actions = {
   account: Account
   edit?: (choice: Choice) => void
+  remove?: (event: Listing) => void
   now: number
   open: (choice: Choice) => void
   viewAuthor: (key: string) => void
@@ -316,7 +317,8 @@ export function Post({
   const { event, slot } = choice
   const { now } = actions
   const name = actions.account.author(event)
-  const person = actions.account.mine?.(event)
+  const own = actions.account.mine?.(event)
+  const person = own
     ? actions.account.profile
     : event.author_key &&
       (actions.account.profile.public_id === event.author_key
@@ -383,7 +385,17 @@ export function Post({
           ))}
         </div>
       )}
-      {detail ? (
+      {detail && event.source ? (
+        <a
+          className="feature"
+          href={event.source}
+          target="_blank"
+          rel="ugc nofollow noopener noreferrer"
+          aria-label={t.post.openSource(event.title)}
+        >
+          {content}
+        </a>
+      ) : detail ? (
         <div className="feature">{content}</div>
       ) : (
         <a
@@ -398,12 +410,25 @@ export function Post({
       <div className="post-attribution">
         <Credit event={event} />
         {actions.edit && event.origin !== 'linz' && actions.account.ready && (
-          <button type="button" className="change-post" onClick={() => actions.edit?.(choice)}>
-            <PencilLine size={14} />
-            {actions.account.mine(event) ? t.changes.edit : t.changes.suggest}
-          </button>
+          <div className="post-tools">
+            <button type="button" className="change-post" onClick={() => actions.edit?.(choice)}>
+              <PencilLine size={14} />
+              {own ? t.changes.edit : t.changes.suggest}
+            </button>
+            {own && actions.remove && (
+              <button
+                type="button"
+                className="change-post delete-post"
+                disabled={actions.account.busy}
+                onClick={() => actions.remove?.(event)}
+              >
+                <Trash2 size={14} />
+                {t.changes.deletePost}
+              </button>
+            )}
+          </div>
         )}
-        {event.origin === 'community' && (
+        {event.origin === 'community' && !own && (
           <ReportContent
             account={actions.account}
             className="report-post"

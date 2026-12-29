@@ -220,6 +220,13 @@ const de: Dictionary = {
   },
   changes: {
     edit: 'Beitrag bearbeiten',
+    deletePost: 'Beitrag löschen',
+    deleteTitle: 'Diesen Beitrag löschen?',
+    deleteHint:
+      'Alle Termine, Kommentare, Reaktionen und Kalendereinträge zu diesem Beitrag werden auf Iventz dauerhaft gelöscht. Das Event und die Anmeldungen beim Veranstalter bleiben bestehen.',
+    deleting: 'Wird gelöscht…',
+    deleted: 'Beitrag gelöscht',
+    deleteFailed: 'Der Beitrag konnte nicht gelöscht werden. Versuche es erneut.',
     suggest: 'Änderung vorschlagen',
     edited: 'Bearbeitet',
     updated: 'Beitrag aktualisiert',
@@ -316,6 +323,7 @@ const de: Dictionary = {
     shared: (ago) => 'Geteilt ' + ago,
     tags: 'Event-Tags',
     open: (title) => title + ' öffnen',
+    openSource: (title) => 'Originalseite von „' + title + '“ in einem neuen Tab öffnen',
     reportEvent: (title) => 'Event ' + title + ' melden',
     chooseSession: 'Termin wählen',
     organizer: 'Veranstalter:in',

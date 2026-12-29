@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, CalendarClock, FilePenLine } from 'lucide-react'
+import { ArrowRight, CalendarClock, FilePenLine, Trash2 } from 'lucide-react'
 import {
   editError,
   facts,
@@ -9,7 +9,7 @@ import {
   type Field,
   type Patch,
 } from '@/lib/changes'
-import { clock, dayKey, label, type Choice } from '@/lib/model'
+import { clock, dayKey, label, type Choice, type Listing } from '@/lib/model'
 import type { Account } from '@/lib/account'
 import { useI18n } from './i18n'
 import { Modal } from './dialogs'
@@ -50,6 +50,50 @@ export function ChangeList({ original, patch }: { original: Patch; patch: Patch 
           </div>
         ))}
     </dl>
+  )
+}
+
+export function DeletePostDialog({
+  event,
+  account,
+  close,
+  deleted,
+}: {
+  event: Listing
+  account: Account
+  close: () => void
+  deleted: () => void
+}) {
+  const { t } = useI18n()
+  const x = t.changes
+  if (!account.mine(event)) return null
+  return (
+    <Modal
+      title={x.deleteTitle}
+      close={() => {
+        if (!account.busy) close()
+      }}
+    >
+      <strong className="break-words">{event.title}</strong>
+      <p>{x.deleteHint}</p>
+      {account.error && <p role="alert">{account.error}</p>}
+      <div className="change-actions">
+        <button type="button" className="secondary" disabled={account.busy} onClick={close}>
+          {t.common.cancel}
+        </button>
+        <button
+          type="button"
+          className="primary confirm-delete"
+          disabled={account.busy}
+          onClick={async () => {
+            if (await account.deletePost(event)) deleted()
+          }}
+        >
+          <Trash2 size={16} />
+          {account.busy ? x.deleting : x.deletePost}
+        </button>
+      </div>
+    </Modal>
   )
 }
 

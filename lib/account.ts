@@ -35,6 +35,7 @@ type State = {
   likes: Likes
   media: Record<string, PhotoCard>
   modified?: Record<string, Listing>
+  deleted?: string[]
   previewSuggestions?: Record<string, ChangeRequest>
   readReminders?: string[]
 }
@@ -141,7 +142,7 @@ export function useAccount(
           next.profile = { ...empty, ...p.data, flags, submissions: s?.data ?? [] }
         }
         if (!disposed && version.current === seq) {
-          setAccount(next)
+          setAccount((previous) => ({ ...next, deleted: previous.deleted }))
           setStatus('ready')
           if (detailTime !== undefined && events?.length) {
             // Background work for the sidebar must not hold up sign-in or
@@ -168,7 +169,7 @@ export function useAccount(
       const seq = ++version.current
       // A guest can browse immediately. A member needs their interests before we rank the feed.
       setStatus(uid ? 'restoring' : 'guest-activity')
-      setAccount(initial)
+      setAccount((previous) => ({ ...initial, deleted: previous.deleted }))
       setSchedule(undefined)
       setBusy(false)
       setError('')
@@ -390,7 +391,48 @@ export function useAccount(
   function mine(event: Listing) {
     if (!id) return false
     if (event.origin === 'demo') return !db && event.id === '00000000-0000-4000-8000-000000000005'
-    return !!profile.public_id && profile.public_id === event.author_key
+    return (
+      event.origin === 'community' && !!profile.public_id && profile.public_id === event.author_key
+    )
+  }
+  function deletePost(event: Listing) {
+    return run(async () => {
+      const messages = t.changes
+      if (!mine(event)) throw new ImportError(messages.errors.not_allowed)
+      if (db) {
+        const { error } = await db.rpc('delete_post', {
+          p_event: event.id,
+          p_revision: event.revision ?? 0,
+        })
+        if (error) {
+          const code = editError(error.message)
+          throw new ImportError(code === 'failed' ? messages.deleteFailed : messages.errors[code])
+        }
+      }
+      // The page snapshot may stay mounted across navigation and sign-out.
+      const modified = { ...account.modified }
+      const discussions = { ...account.discussions }
+      const flags = { ...profile.flags }
+      const likes = { ...account.likes }
+      delete modified[event.id]
+      delete discussions[event.id]
+      for (const { id } of event.slots) {
+        delete flags[id]
+        delete likes[id]
+      }
+      return {
+        ...account,
+        deleted: [...(account.deleted ?? []), event.id],
+        modified,
+        discussions,
+        likes,
+        profile: {
+          ...profile,
+          flags,
+          submissions: profile.submissions.filter((s) => s.event_id !== event.id),
+        },
+      }
+    })
   }
   function changePost(event: Listing, request: ChangeRequest) {
     return run(async () => {
@@ -421,6 +463,8 @@ export function useAccount(
     db,
     mine,
     changePost,
+    deletePost,
+    deleted: account.deleted,
     sessionKey: id,
     modified: id ? account.modified : undefined,
     readReminders: account.readReminders,

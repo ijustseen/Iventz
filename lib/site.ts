@@ -1,10 +1,9 @@
-export const siteTitle = 'Events in Linz and across Austria | Iventz'
 export const operator = {
   name: 'Andrei Eroshenkov',
   location: 'Linz, Austria',
   email: 'anordgame@gmail.com',
 }
-export const updated = '23 December 2026'
+export const updated = '29 December 2026'
 export const policyLinks = [
   ['terms', 'Terms of Use'],
   ['privacy', 'Privacy Policy'],

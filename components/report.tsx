@@ -1,10 +1,8 @@
 'use client'
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
 import type { Account } from '@/lib/account'
 import { reportPath } from '@/lib/contact'
-import { detailsLimit, isAdmin, reasonKeys, sendReport, type Reason } from '@/lib/moderation'
+import { detailsLimit, reasonKeys, sendReport, type Reason } from '@/lib/moderation'
 import { Modal } from './dialogs'
 import { useI18n } from './i18n'
 
@@ -121,31 +119,5 @@ function ReportDialog({
         </button>
       </form>
     </Modal>
-  )
-}
-
-// A shortcut for admins. The database decides who is one and checks it again on every action.
-export function ModerationLink({ account }: { account: Account }) {
-  const { t } = useI18n()
-  const { db, logged } = account
-  const [admin, setAdmin] = useState(false)
-  useEffect(() => {
-    if (!db || !logged) return
-    let active = true
-    isAdmin(db).then(
-      (yes) => active && setAdmin(yes),
-      () => {},
-    )
-    return () => {
-      active = false
-      setAdmin(false)
-    }
-  }, [db, logged])
-  if (!admin) return null
-  return (
-    <Link className="secondary moderation-link" href="/admin">
-      <ShieldCheck size={16} />
-      {t.moderation.queue}
-    </Link>
   )
 }

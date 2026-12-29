@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { connected, browserDatabase } from './database'
 import { otherPlans, upcoming } from './schedule'
+import { applyChange, sendChange, editError, type ChangeRequest } from './changes'
 import {
   demoPhotos,
   photoSrc,
@@ -12,6 +13,7 @@ import {
   type Edits,
 } from './profile-media'
 import type {
+  Announcement,
   Listing,
   Reply,
   Profile,
@@ -32,6 +34,9 @@ type State = {
   discussions: Discussions
   likes: Likes
   media: Record<string, PhotoCard>
+  modified?: Record<string, Listing>
+  previewSuggestions?: Record<string, ChangeRequest>
+  readReminders?: string[]
 }
 const localKey = 'iventz.preview.1'
 const empty: Profile = {
@@ -52,7 +57,8 @@ export function useAccount(
   detailTime?: number,
 ) {
   // Messages follow the interface language without restarting the account effects.
-  const texts = useI18n().t.account
+  const { t } = useI18n()
+  const texts = t.account
   const x = useRef(texts)
   useEffect(() => {
     x.current = texts
@@ -311,10 +317,10 @@ export function useAccount(
       }
     })
   async function submit(
-    url: string,
+    url: string | null,
     note: string,
     shareId?: string,
-    extra?: Supplement,
+    extra?: Supplement | Announcement,
   ): Promise<Submission | undefined> {
     let result: Submission | undefined
     const ok = await run(async () => {
@@ -332,12 +338,24 @@ export function useAccount(
             Authorization: 'Bearer ' + session.access_token,
           },
           body: JSON.stringify(
-            shareId ? { action: 'share', id: shareId } : { action: 'check', url, note, extra },
+            shareId
+              ? { action: 'share', id: shareId }
+              : extra && 'announcement' in extra
+                ? {
+                    action: 'announce',
+                    id: extra.announcement,
+                    details: extra.details,
+                    summary: extra.summary,
+                  }
+                : { action: 'check', url, note, extra },
           ),
         })
         const json = await response.json()
         if (response.status === 429) throw new ImportError(x.current.tooMany)
-        if (response.status === 400) throw new ImportError(x.current.badRequest)
+        if (response.status === 400)
+          throw new ImportError(
+            extra && 'announcement' in extra ? x.current.badAnnouncement : x.current.badRequest,
+          )
         if (response.status === 401) throw new ImportError(x.current.signInAgain)
         if (json.error === 'not_configured') throw new ImportError(x.current.notConfigured)
         if (!response.ok || !json.item) throw new ImportError(x.current.checkFailed)
@@ -369,8 +387,51 @@ export function useAccount(
       ? (account.likes[slot] ?? 0)
       : (activity[event]?.likes ?? 0) + Number(!!profile.flags[slot]?.like)
   }
+  function mine(event: Listing) {
+    if (!id) return false
+    if (event.origin === 'demo') return !db && event.id === '00000000-0000-4000-8000-000000000005'
+    return !!profile.public_id && profile.public_id === event.author_key
+  }
+  function changePost(event: Listing, request: ChangeRequest) {
+    return run(async () => {
+      if (!id) throw Error()
+      if (db) {
+        try {
+          await sendChange(db, request)
+        } catch (error) {
+          throw new ImportError(t.changes.errors[editError((error as Error).message)])
+        }
+      }
+      if (request.action === 'suggest') {
+        if (db) return
+        if (account.previewSuggestions?.[request.slot])
+          throw new ImportError(t.changes.errors.already_pending)
+        return {
+          ...account,
+          previewSuggestions: { ...account.previewSuggestions, [request.slot]: request },
+        }
+      }
+      return {
+        ...account,
+        modified: { ...account.modified, [event.id]: applyChange(event, request) },
+      }
+    })
+  }
   return {
     db,
+    mine,
+    changePost,
+    sessionKey: id,
+    modified: id ? account.modified : undefined,
+    readReminders: account.readReminders,
+    markPreviewRead: (ids: string[]) =>
+      run(async () => {
+        if (db || !id) throw Error()
+        return {
+          ...account,
+          readReminders: [...new Set([...(account.readReminders ?? []), ...ids])].slice(-100),
+        }
+      }),
     schedule,
     ready,
     restoring: status === 'restoring',
@@ -387,6 +448,7 @@ export function useAccount(
     profile: id ? profile : empty,
     media: account.media,
     author: (event: Listing) => {
+      if (mine(event)) return profile.alias
       const key = event.author_key
       if (!key) return event.author
       return key === profile.public_id ? profile.alias : (renamed[key] ?? event.author)

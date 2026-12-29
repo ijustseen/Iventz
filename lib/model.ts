@@ -12,6 +12,7 @@ export const slotSchema = z.object({
   status: z.enum(['scheduled', 'cancelled']),
 })
 export const eventSchema = z.object({
+  revision: z.number().int().nonnegative().optional(),
   id: z.uuid(),
   title: z.string(),
   topic: z.string(),
@@ -67,10 +68,10 @@ export type ImportSlot = {
   due_source?: string
 }
 export type ImportDraft = {
-  source: string
+  source: string | null
   sources?: string[]
   city?: string
-  provenance?: 'web' | 'post' | 'details'
+  provenance?: 'web' | 'post' | 'details' | 'announcement'
   title: string
   summary: string
   tags: string[]
@@ -96,15 +97,17 @@ export type ImportFields = {
 }
 export type Supplement =
   { post: string; allowAI?: boolean } | { details: ImportFields } | { links: string[] }
+export type Announcement = { announcement: string; details: ImportFields; summary: string }
 export type ImportChoice = { url: string; title: string; day: string }
 export type Submission = {
   id: string
-  url: string
+  url: string | null
   note: string
   status: 'pending' | 'published' | 'declined' | 'processing' | 'ready' | 'linked'
   event_id?: string | null
   draft?: ImportDraft | null
   fields?: ImportFields
+  announcementText?: string
   choices?: ImportChoice[]
   reason?: string | null
   candidates?: { id: string; title: string; reason: string }[]
@@ -113,6 +116,7 @@ export type AuthorCard = {
   public_id?: string
   avatar_id?: string | null
   cover_id?: string | null
+  cover_hidden?: boolean
   alias: string
   bio: string
   city: string
@@ -208,6 +212,28 @@ export const openDeadline = (slot: Slot, now: number) =>
 const fold = (v: string) =>
   v.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ß', 'ss')
 
+const remote = /^(online|virtual|remote|webinar|livestream|live stream)$/i
+export function eventLocation(event: Pick<Listing, 'city' | 'venue'>) {
+  const city = event.city.trim()
+  return remote.test(city) || remote.test(event.venue.trim()) ? 'Online' : city
+}
+
+export function locationKey(city: string) {
+  const name = fold(city.trim())
+  return name === 'wien' ? 'vienna' : remote.test(name) ? 'online' : name
+}
+
+export function locationOptions(choices: Choice[]) {
+  const places = new Map<string, string>()
+  for (const { event } of choices) {
+    const name = eventLocation(event)
+    const key = locationKey(name)
+    if (key && !/^(all|tba|tbd|unknown|to be announced)$/.test(key) && !places.has(key))
+      places.set(key, name)
+  }
+  return [...places.values()].sort((a, b) => a.localeCompare(b, 'en'))
+}
+
 // Apply the same vocabulary to public announcements and search terms.
 const aliases = new Map([
   ['ki', 'ai'],
@@ -272,6 +298,7 @@ function relevance(event: Listing, query: string[]) {
 }
 
 export function search(events: Listing[], f: Filters, now: number) {
+  const city = locationKey(f.city)
   const words = terms(f.q).filter((w) => !/^(in|events?|veranstaltungen?)$/.test(w))
   const free = f.free || words.includes('free')
   const query = words.filter((word) => word !== 'free')
@@ -280,7 +307,7 @@ export function search(events: Listing[], f: Filters, now: number) {
   for (const event of events) {
     if (
       (f.topic !== 'All' && event.topic !== f.topic) ||
-      (f.city !== 'All' && fold(event.city.trim()) !== fold(f.city.trim())) ||
+      (f.city !== 'All' && locationKey(eventLocation(event)) !== city) ||
       (f.type !== 'All' && event.type !== f.type) ||
       (free && event.price !== 0) ||
       (f.source !== 'All' && event.origin !== f.source)
@@ -365,6 +392,40 @@ export function assistedSource(link: string) {
   return null
 }
 
+export function isLumaLink(link: string) {
+  return /^https:\/\/(?:www\.)?(?:luma\.com|lu\.ma)\//i.test(link)
+}
+
+export function needsPublicLink(item: Submission) {
+  return (
+    item.status === 'pending' &&
+    !!item.url &&
+    isLumaLink(item.url) &&
+    (item.reason === 'luma_restricted' || item.reason === 'needs_input')
+  )
+}
+
+export function canRecheckLuma(item: Submission) {
+  return (
+    needsPublicLink(item) ||
+    (item.status === 'pending' &&
+      !!item.url &&
+      isLumaLink(item.url) &&
+      item.reason === 'incomplete')
+  )
+}
+
+// Older posts can still carry Luma notification identifiers in their source URL.
+export function hasSource(event: Pick<Listing, 'source' | 'sources'>, url: string) {
+  if (event.source === url || event.sources?.includes(url)) return true
+  return (
+    isLumaLink(url) &&
+    [event.source, ...(event.sources ?? [])].some(
+      (source) => source && isLumaLink(source) && publicLink(source) === url,
+    )
+  )
+}
+
 // Identifier validation. Server-side retrieval also requires DNS and redirect checks.
 export function publicLink(value: string) {
   let url: URL
@@ -438,10 +499,12 @@ export function publicLink(value: string) {
     url.pathname = url.pathname.replace(/\/?$/, '/')
     url.hash = ''
   }
-  if (/^(?:www\.)?(?:luma\.com|lu\.ma)$/.test(host)) {
+  if (isLumaLink(url.href)) {
     url.hostname = 'luma.com'
     url.pathname = url.pathname.replace(/\/+$/, '')
-    url.searchParams.delete('tk')
+    for (const key of Array.from(url.searchParams.keys())) {
+      if (/^(?:tk$|lm_)/i.test(key)) url.searchParams.delete(key)
+    }
   }
   if (/^(www\.)?linztermine\.at$/.test(host) && /^\/event\/[0-9]{1,12}\/?$/.test(url.pathname)) {
     url.hostname = 'www.linztermine.at'

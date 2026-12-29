@@ -1,7 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { assistedSource, publicLink } from '../lib/model'
+import {
+  assistedSource,
+  publicLink,
+  hasSource,
+  needsPublicLink,
+  canRecheckLuma,
+  type Submission,
+} from '../lib/model'
 import { extractCalendar, extractPage } from '../lib/import/extract'
 import { calendarEvents, calendarExcerpt, splitPlace } from '../lib/import/ical'
 import { expectedType, loadPage } from '../lib/import/page'
@@ -46,7 +53,92 @@ test('Luma embedded state replaces missing JSON-LD and never exposes private eve
     '"visibility": "public"',
     '"visibility": "private"',
   )
-  assert.deepEqual(extractPage(hidden, luma), { reason: 'needs_input' })
+  assert.deepEqual(extractPage(hidden, luma), { reason: 'luma_restricted' })
+})
+
+test('Luma inbox links lose notification identifiers and match older sources', () => {
+  const tracked =
+    luma +
+    '?lm_api_id=notif-example&lm_medium=inbox&lm_source=notification&lm_type=event--registration-approved'
+  assert.equal(publicLink(tracked), luma)
+  assert.equal(publicLink(tracked + '&session=2'), luma + '?session=2')
+  assert.equal(publicLink(tracked + '&access_token=secret'), null)
+  assert.ok(hasSource({ source: tracked }, luma))
+  assert.ok(hasSource({ source: null, sources: [tracked] }, luma))
+  assert.equal(
+    publicLink('https://other.org/post?lm_type=test'),
+    'https://other.org/post?lm_type=test',
+  )
+})
+
+test('private and noindex Luma pages never go to AI, even with a supplement', async () => {
+  const html = fixture('luma-event.html')
+  for (const hidden of [
+    html.replace('"visibility": "public"', '"visibility": "private"'),
+    html.replace('"visibility": "public"', '"visibility": "members-only"'),
+    '<meta name="robots" content="noindex">' + html,
+  ]) {
+    for (const extra of [undefined, { post: 'AI workshop, Linz', allowAI: true }]) {
+      const result = await importEvent(luma, extra, [], now, async () => hidden, { enrich: never })
+      assert.equal(result.reason, 'luma_restricted')
+      assert.equal(result.draft, undefined)
+      assert.equal(result.fields, undefined)
+    }
+  }
+  assert.equal((await run(luma, never)).reason, 'needs_input')
+})
+
+test('only unreadable Luma submissions offer the linkless alternative, including older checks', () => {
+  const item: Submission = { id: 'example', url: luma, note: '', status: 'pending' }
+  for (const reason of ['luma_restricted', 'needs_input']) {
+    assert.equal(needsPublicLink({ ...item, reason }), true)
+    assert.equal(canRecheckLuma({ ...item, reason }), true)
+    assert.equal(needsPublicLink({ ...item, reason, url: 'https://other.org/post' }), false)
+    assert.equal(needsPublicLink({ ...item, reason, status: 'published' }), false)
+    assert.equal(needsPublicLink({ ...item, reason, url: null }), false)
+  }
+  assert.equal(canRecheckLuma({ ...item, reason: 'incomplete' }), true)
+  assert.equal(needsPublicLink({ ...item, reason: 'incomplete' }), false)
+  assert.equal(canRecheckLuma({ ...item, reason: 'possible_match' }), false)
+})
+
+test('a public Luma event can use a city without disclosing or guessing its venue', async () => {
+  const source = fixture('luma-event.html')
+  const local = await run(luma, async () =>
+    source.replaceAll('"Karolingerstraße 40"', '"Salzburg"'),
+  )
+  assert.equal(local.draft?.city, 'Salzburg')
+  assert.equal(local.draft?.venue, 'Salzburg')
+  const hidden = source
+    .replace(
+      '"location_type": "offline"',
+      '"location_type": "offline", "geo_address_visibility":"guests-only"',
+    )
+    .replace('"addressLocality": "Salzburg"', '"addressLocality": ""')
+    .replaceAll('AIR Salzburg 2027 × YAIL', 'AI workshop – Linz')
+  const draft = (await run(luma, async () => hidden)).draft
+  assert.equal(draft?.city, 'Linz')
+  assert.equal(draft?.venue, 'Linz')
+  assert.doesNotMatch(JSON.stringify(draft), /Karolinger/)
+  const missing = await run(luma, async () =>
+    hidden.replaceAll('AI workshop – Linz', 'AI workshop'),
+  )
+  assert.equal(missing.reason, 'incomplete')
+  assert.equal(missing.fields?.city, '')
+  assert.equal(missing.fields?.venue, '')
+  assert.ok(missing.fields?.start)
+})
+
+test('online Luma events have no join link, and incomplete JSON-LD uses event state', async () => {
+  const html = fixture('luma-event.html')
+    .replace('"location_type": "offline"', '"location_type": "online"')
+    .replace(/"startDate": "[^"]+",/, '')
+    .replace('"name": "Karolingerstraße 40"', '"name": "https://zoom.us/j/123"')
+  const { draft } = await run(luma, async () => html)
+  assert.equal(draft?.city, 'Online')
+  assert.equal(draft?.venue, 'Online')
+  assert.equal(draft?.slots[0].start, '2027-04-15T06:00:00Z')
+  assert.doesNotMatch(JSON.stringify(draft), /zoom\.us|Karolinger/)
 })
 
 test('Luma prices keep euros, ignore other currencies and hide approximate addresses', () => {

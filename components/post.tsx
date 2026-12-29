@@ -7,7 +7,9 @@ import {
   Clock3,
   Heart,
   MessageCircle,
+  PencilLine,
   Plus,
+  Sparkles,
   Trash2,
 } from 'lucide-react'
 import type { Account } from '@/lib/account'
@@ -42,6 +44,7 @@ function eventClick(e: React.MouseEvent<HTMLAnchorElement>, actions: Actions, ch
 
 export type Actions = {
   account: Account
+  edit?: (choice: Choice) => void
   now: number
   open: (choice: Choice) => void
   viewAuthor: (key: string) => void
@@ -302,20 +305,23 @@ export function Post({
   choice,
   actions,
   detail = false,
+  reason,
 }: {
   choice: Choice
   actions: Actions
   detail?: boolean
+  reason?: string
 }) {
   const { locale, t } = useI18n()
   const { event, slot } = choice
   const { now } = actions
   const name = actions.account.author(event)
-  const person =
-    event.author_key &&
-    (actions.account.profile.public_id === event.author_key
-      ? actions.account.profile
-      : actions.account.media?.[event.author_key])
+  const person = actions.account.mine?.(event)
+    ? actions.account.profile
+    : event.author_key &&
+      (actions.account.profile.public_id === event.author_key
+        ? actions.account.profile
+        : actions.account.media?.[event.author_key])
   const [expanded, setExpanded] = useState(detail)
   const toggle = () => {
     if (detail) document.getElementById('discussion')?.scrollIntoView({ block: 'center' })
@@ -329,6 +335,12 @@ export function Post({
   )
   return (
     <article className="post">
+      {reason && !detail && (
+        <p className="feed-reason">
+          <Sparkles aria-hidden="true" />
+          {reason}
+        </p>
+      )}
       <div className="identity">
         {event.author_key ? (
           <button
@@ -356,6 +368,7 @@ export function Post({
               relative(event.published, now, locale),
             )}
             {event.origin === 'demo' ? ' · ' + t.common.sample : ''}
+            {!!event.revision && ' · ' + t.changes.edited}
           </small>
         </div>
         <span className="tag">{event.type}</span>
@@ -384,6 +397,12 @@ export function Post({
       )}
       <div className="post-attribution">
         <Credit event={event} />
+        {actions.edit && event.origin !== 'linz' && actions.account.ready && (
+          <button type="button" className="change-post" onClick={() => actions.edit?.(choice)}>
+            <PencilLine size={14} />
+            {actions.account.mine(event) ? t.changes.edit : t.changes.suggest}
+          </button>
+        )}
         {event.origin === 'community' && (
           <ReportContent
             account={actions.account}
@@ -426,7 +445,7 @@ export function Post({
               deadlineSource={slot.due_source}
             />
           ) : (
-            <p>{t.post.fictional}</p>
+            <p>{event.origin === 'demo' ? t.post.fictional : t.add.announcement}</p>
           )}
           <p>{t.post.goingHint}</p>
           <a className="link" href={eventFilePath(choice)}>

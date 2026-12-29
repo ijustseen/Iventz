@@ -2,9 +2,9 @@ import type { Database } from './database'
 import type { AuthorCard, Profile } from './model'
 
 export type PhotoKind = 'avatar' | 'cover'
-export type Edits = Partial<Record<PhotoKind, string | null>>
-export type PhotoCard = Pick<AuthorCard, 'public_id' | 'avatar_id' | 'cover_id'>
-export const profileColumns = 'public_id,alias,bio,city,interests,avatar_id,cover_id'
+export type Edits = Partial<Record<PhotoKind, string | null>> & { cover_hidden?: boolean }
+export type PhotoCard = Pick<AuthorCard, 'public_id' | 'avatar_id' | 'cover_id' | 'cover_hidden'>
+export const profileColumns = 'public_id,alias,bio,city,interests,avatar_id,cover_id,cover_hidden'
 export const photoLimits = {
   avatar: { width: 320, height: 320 },
   cover: { width: 1440, height: 320 },
@@ -34,6 +34,7 @@ export function photoSrc(card: PhotoCard, kind: PhotoKind) {
 
 export function demoPhotos(changes: Edits) {
   const values: PhotoCard = {}
+  if (changes.cover_hidden !== undefined) values.cover_hidden = changes.cover_hidden
   for (const kind of kinds) {
     if (changes[kind] !== undefined) values[`${kind}_id`] = changes[kind]
   }
@@ -60,7 +61,7 @@ type Details = Pick<Profile, 'alias' | 'bio' | 'city' | 'interests'>
 
 export async function saveProfile(db: Database, id: string, details: Details, edits: Edits) {
   const profiles = () => db.from('profiles')
-  if (kinds.every((kind) => edits[kind] === undefined)) {
+  if (kinds.every((kind) => edits[kind] === undefined) && edits.cover_hidden === undefined) {
     const { data, error } = await profiles()
       .upsert({ user_id: id, ...details })
       .select(profileColumns)
@@ -82,6 +83,7 @@ export async function saveProfile(db: Database, id: string, details: Details, ed
   if (error || !previous) throw Error('Could not load current photos.')
   const storage = db.storage.from(bucket)
   const next: PhotoCard = {}
+  if (edits.cover_hidden !== undefined) next.cover_hidden = edits.cover_hidden
   const staged: string[] = [],
     replaced: string[] = []
   let committed = false

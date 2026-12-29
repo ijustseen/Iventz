@@ -95,7 +95,9 @@ export const policies: Record<PageName, Document> = {
             legal duties. It does not transfer rights to third-party announcements.
           </p>
           <p>
-            Delete your own comments using the bin button. To correct or remove a post,{' '}
+            Delete your own comments using the bin button. Use Edit post to update your note or
+            correct event facts. Other members can suggest an edit for you or a moderator to review.
+            Check the organizer’s announcement before accepting. To request removal,{' '}
             <Link href="/contact?topic=correction">send us the link</Link>. Public event facts may
             still be available independently of your contribution.
           </p>
@@ -112,9 +114,12 @@ export const policies: Record<PageName, Document> = {
             original contributor keeps the credit.
           </p>
           <p>
-            Discover orders upcoming events by date. For you puts your chosen topics first. Clear
-            your interests in your profile to turn this off. Latest sorts by publication time.
-            Iventz does not sell placement in these results.
+            Discover orders upcoming events by date. Latest sorts by publication time. A location
+            filter limits either feed and search to the place you pick. Choosing interests enables
+            For you. It prioritizes those topics and considers your profile city, events you liked,
+            saved or plan to attend, upcoming deadlines, dates and recent posts. We vary the topics
+            and contributors and give less priority to events already in your plans. Clear your
+            interests to turn off personalization. Iventz does not sell placement in these results.
           </p>
         </>,
       ),
@@ -335,10 +340,20 @@ export const policies: Record<PageName, Document> = {
             a report or handle a request.
           </p>
           <p>
+            <strong>Corrections and notifications.</strong> The author and moderators can see
+            pending suggestions with your explanation. Omit private information. Accepted facts
+            become public. In your private inbox we show decisions, reminders of deadlines within 72
+            hours and changes to events you saved or marked Going. We store which notices you have
+            read. This feature sends no emails or device notifications.
+          </p>
+          <p>
             Event choices can reveal sensitive information. Avoid entering sensitive details about
-            yourself or others. We use the interests you select to order recommendations. We do not
-            infer sensitive traits from attendance or make decisions with legal or similarly
-            significant effects solely by automation.
+            yourself or others. If you select interests, your browser uses them, your optional
+            profile city and your likes, saves and attendance plans to rank posts. It looks for
+            similar topics, tags, formats and contributors in the available events. We do not
+            request your device location or send this ranking to an AI service. We do not infer
+            sensitive traits from attendance or make decisions with legal or similarly significant
+            effects solely by automation.
           </p>
         </>,
       ),
@@ -353,6 +368,11 @@ export const policies: Record<PageName, Document> = {
             browser cookies. If your information appears in a listing, you can{' '}
             <Link href="/contact?topic=privacy">object or request correction or removal</Link>{' '}
             without an account.
+          </p>
+          <p>
+            If a Luma page is restricted, you can write your own announcement using only public
+            details. Preparing that preview replaces the submitted link and note. This option uses
+            no external AI. The announcement is public only after you choose to share it.
           </p>
           <p>
             For a public website, our server can send cleaned extracts and event details to Z.ai
@@ -455,6 +475,11 @@ export const policies: Record<PageName, Document> = {
               30-minute publication window does not delete its record. We do not store the original
               page HTML, uploaded image or pasted text as a separate submission field. Extracted
               fields can contain parts of that text.
+            </li>
+            <li>
+              We retain your edits and suggestions for review until the related session or your
+              account is removed. We clear notifications older than 90 days the next time your inbox
+              syncs. Removing the session or account also removes those notifications.
             </li>
             <li>
               Comments remain until deleted, moderated, or removed with the account or event. After
@@ -665,11 +690,12 @@ export const policies: Record<PageName, Document> = {
         'Share a reliable source',
         <>
           <p>
-            Use a public event page, social announcement or registration link. Make sure the date,
-            location, price and organizer match the source. Keep ticket discounts separate from
-            application deadlines. If a date changes,{' '}
-            <Link href="/contact?topic=correction">send a correction</Link> with the official
-            update.
+            Use a public event page, social announcement or registration link. If a Luma page is
+            restricted, you may write an announcement without a link using information you have
+            permission to share publicly. Make sure the date, location, price and organizer match
+            the source. Keep ticket discounts separate from application deadlines. If a date
+            changes, <Link href="/contact?topic=correction">send a correction</Link> with the
+            official update.
           </p>
           <p>
             When an event is already listed, join the existing discussion. Do not submit duplicates

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ImagePlus, LoaderCircle } from 'lucide-react'
-import { clock, dayKey, type ImportFields, type Submission } from '@/lib/model'
+import { clock, dayKey, needsPublicLink, type ImportFields, type Submission } from '@/lib/model'
 import type { Worker } from 'tesseract.js'
 import { useI18n } from './i18n'
 
@@ -163,11 +163,12 @@ export function DetailForm({
   cancel,
 }: {
   item: Submission
-  save: (fields: ImportFields) => void
+  save: (fields: ImportFields, summary?: string) => void
   cancel: () => void
 }) {
   const { t } = useI18n()
   const x = t.importInput
+  const announcement = !item.url || needsPublicLink(item)
   const draft = item.draft
   const slot = draft?.slots[0]
   const fields =
@@ -189,32 +190,47 @@ export function DetailForm({
         e.preventDefault()
         const form = new FormData(e.currentTarget)
         const val = (key: string) => String(form.get(key) ?? '').trim()
-        save({
-          title: val('title'),
-          venue: val('venue'),
-          city: val('city'),
-          start: val('start'),
-          end: val('end'),
-          ...(val('due')
-            ? {
-                due: val('due'),
-                kind:
-                  val('kind') === 'application'
-                    ? ('application' as const)
-                    : ('registration' as const),
-                due_label: val('due_label'),
-              }
-            : {}),
-          organizer: val('organizer'),
-          price: val('price') ? Number(val('price')) : null,
-        })
+        save(
+          {
+            title: val('title'),
+            venue: val('venue') || (announcement ? val('city') : ''),
+            city: val('city'),
+            start: val('start'),
+            end: val('end'),
+            ...(val('due')
+              ? {
+                  due: val('due'),
+                  kind:
+                    val('kind') === 'application'
+                      ? ('application' as const)
+                      : ('registration' as const),
+                  due_label: val('due_label'),
+                }
+              : {}),
+            organizer: val('organizer'),
+            price: val('price') ? Number(val('price')) : null,
+          },
+          announcement ? val('summary') : undefined,
+        )
       }}
     >
-      <p className="helper">{x.formHint}</p>
+      <p className="helper">{announcement ? x.announcementHint : x.formHint}</p>
       <label>
         {x.title}
         <input name="title" required minLength={3} maxLength={200} defaultValue={fields?.title} />
       </label>
+      {announcement && (
+        <label>
+          {x.announcementText}
+          <textarea
+            name="summary"
+            required
+            maxLength={260}
+            rows={4}
+            defaultValue={item.announcementText ?? draft?.summary}
+          />
+        </label>
+      )}
       <label>
         {x.starts}
         <input name="start" type="datetime-local" required defaultValue={fields?.start} />
@@ -224,8 +240,13 @@ export function DetailForm({
         <input name="end" type="datetime-local" defaultValue={fields?.end} />
       </label>
       <label>
-        {x.venue}
-        <input name="venue" required maxLength={180} defaultValue={fields?.venue} />
+        {announcement ? x.publicVenue : x.venue}
+        <input
+          name="venue"
+          required={!announcement}
+          maxLength={180}
+          defaultValue={announcement && fields?.venue === fields?.city ? '' : fields?.venue}
+        />
       </label>
       <label>
         {x.city}

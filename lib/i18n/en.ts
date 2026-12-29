@@ -86,10 +86,10 @@ const en = {
     help: 'Help & contact',
   },
   meta: {
-    siteTitle: 'Events in Linz and across Austria | Iventz',
+    siteTitle: 'Find local and online events | Iventz',
     description:
-      'Find upcoming meetups, workshops and conferences in Linz, Salzburg and across Austria. Check dates, venues and registration deadlines on Iventz.',
-    searchTitle: 'Search events in Austria · Iventz',
+      'Find meetups, workshops, concerts and conferences shared by the community. Explore by city or join online and check registration deadlines on Iventz.',
+    searchTitle: 'Search events · Iventz',
     moderationTitle: 'Moderation · Iventz',
     errorTitle: 'Something went wrong · Iventz',
   },
@@ -97,7 +97,7 @@ const en = {
     skip: 'Skip to content',
     about:
       'Iventz is a free community platform for finding and sharing public events. Browse the feed without an account, check registration deadlines and keep your plans in a private calendar.',
-    place: 'Linz, Austria · Vienna time',
+    place: 'All times shown in Vienna time',
     preview: ' · Local preview. Sample events are fictional.',
   },
   errors: {
@@ -130,7 +130,20 @@ const en = {
     profileUpdated: 'Profile updated',
   },
   feed: {
-    heading: 'Upcoming events in Linz and across Austria',
+    heading: 'Upcoming events shared by the community',
+    allPlaces: 'All locations',
+    tune: 'Tune feed',
+    choose: 'Choose interests',
+    clearInterests: 'Clear all interests',
+    reasons: {
+      interest: (name: string) => 'Matches your interest in ' + name,
+      local: (city: string) => 'In your city · ' + city,
+      topic: (name: string) => 'More ' + name + ' events based on your activity',
+      tag: (name: string) => 'Similar events you liked, saved or joined · ' + name,
+      author: () => 'You interacted with another post by this member',
+      format: (name: string) => 'A format you’ve shown interest in · ' + name,
+      deadline: () => 'Less than 3 days left to apply or register',
+    },
     forYou: 'For you',
     discover: 'Discover',
     latest: 'Latest',
@@ -149,7 +162,7 @@ const en = {
   search: {
     heading: 'Search events',
     find: 'Find an event',
-    placeholder: 'Try AI in Linz or a venue',
+    placeholder: 'Topic, city or venue',
     relatedLabel: 'Related event lists',
     related: 'Related',
     closingSoon: 'Closing soon',
@@ -169,15 +182,10 @@ const en = {
     heading: (topic: string | undefined, city: string | undefined) =>
       (topic ? (/^startups$/i.test(topic) ? 'Startup' : topic) + ' events' : 'Events') +
       (city ? ' in ' + city : ''),
-    title: (heading: string, national: boolean) =>
-      'Upcoming ' +
-      heading.replace(/^Events/, 'events') +
-      (national ? ' in Austria' : '') +
-      ' · Iventz',
-    description: (heading: string, city: boolean, names: string[]) =>
+    title: (heading: string) => 'Upcoming ' + heading.replace(/^Events/, 'events') + ' · Iventz',
+    description: (heading: string, names: string[]) =>
       'Find ' +
       heading.replace(/^Events/, 'events') +
-      (city ? '' : ' in Linz and across Austria') +
       ', including ' +
       names.join(' and ') +
       '. See dates, venues and registration deadlines.',
@@ -200,6 +208,79 @@ const en = {
     minutes: (n: number) => n + 'm ago',
     hours: (n: number) => n + 'h ago',
     yesterday: 'yesterday',
+  },
+  changes: {
+    edit: 'Edit post',
+    suggest: 'Suggest an edit',
+    edited: 'Edited',
+    updated: 'Post updated',
+    sent: 'Suggestion sent for review',
+    demoSent: 'Suggestion saved in this demo only',
+    ownerHint:
+      'Your note and event details are public. Changes to the time, deadline or status apply only to this date.',
+    memberHint:
+      'Suggest a correction for the author or a moderator to review. Only include public event details.',
+    facts: 'Event details',
+    date: 'This session',
+    reason: 'How did you verify this?',
+    reasonHint:
+      'For example, the organizer announced a room change. Leave out links and private details.',
+    review: 'Review changes',
+    publish: 'Publish changes',
+    send: 'Send suggestion',
+    confirm:
+      'Saved and Going members will be notified of event changes. Changes to your personal note stay out of their inbox.',
+    scheduled: 'Scheduled',
+    proposals: 'Suggested edits',
+    approve: 'Accept and publish',
+    decline: 'Decline',
+    pendingHint:
+      'Check the original announcement before accepting. The highlighted changes will go live immediately.',
+    bell: 'Notifications',
+    mark: 'Mark all as read',
+    markOne: 'Mark as read',
+    empty: 'You’re all caught up',
+    inboxHint:
+      'Get updates here for saved events and plans, including deadlines in the next 72 hours.',
+    noProposals: 'No edits to review',
+    read: 'Read',
+    unread: 'Unread',
+    retry: 'Could not load updates. Try again.',
+    field: {
+      title: 'Title',
+      summary: 'Description',
+      note: 'Your note',
+      venue: 'Venue',
+      city: 'City',
+      organizer: 'Organizer',
+      price: 'Price',
+      start: 'Starts',
+      end: 'Ends',
+      due: 'Deadline',
+      kind: 'Deadline type',
+      status: 'Status',
+    },
+    notice: {
+      accepted: 'Your suggestion was accepted',
+      declined: 'Your suggestion was declined',
+      superseded: 'The post changed before your suggestion was reviewed',
+      changed: 'Event updated',
+      cancelled: 'Session cancelled',
+      deadline: 'Deadline approaching',
+    },
+    errors: {
+      invalid_change:
+        'Check the dates and public details. Use plain text without links or email addresses.',
+      invalid_reason:
+        'Explain the correction in at least three characters, without links or contact details.',
+      no_change: 'Change at least one field first.',
+      already_pending: 'You already have a pending suggestion for this session.',
+      stale_revision: 'This post has changed. Reload to see the latest version.',
+      unavailable: 'This post is no longer available.',
+      not_allowed: 'You cannot make this change. Refresh and check your account.',
+      rate_limit: 'Too many edits. Please try again in a few minutes.',
+      failed: 'Could not save this change. Try again.',
+    },
   },
   post: {
     like: (title: string) => 'Like ' + title,
@@ -331,7 +412,8 @@ const en = {
     publicHint:
       'Your name, city and bio are public. Name and photo changes apply to previous posts and comments.',
     interests: 'My interests',
-    interestsHint: 'Only you can see these. Clear all to turn off recommendations.',
+    interestsHint:
+      'Pick topics to personalize your feed. Your profile city and events you like, save or plan to attend also affect the order. Your interests are private. Clear all topics to turn off personalization.',
     save: 'Save changes',
   },
   photo: {
@@ -342,8 +424,10 @@ const en = {
     addAvatar: 'Add avatar',
     changePhoto: 'Change photo',
     addPhoto: 'Add profile photo',
-    remove: 'Remove photo',
-    resetCover: 'Reset cover',
+    remove: 'Remove avatar',
+    removeCover: 'Remove cover',
+    undo: 'Restore avatar',
+    resetCover: 'Use default cover',
     hint: 'Photos are public once saved. Choose a JPG, PNG or WebP up to 10 MB.',
     wrongFile: 'Choose a JPG, PNG or WebP file up to 10 MB.',
     tooLarge: 'Choose a photo under 32 megapixels.',
@@ -446,14 +530,14 @@ const en = {
     title: 'Moderation',
     queue: 'Moderation queue',
     checking: 'Checking your access…',
-    guest: 'Sign in with an admin account on the home page, then open this page again.',
+    guest: 'Sign in here with your Iventz admin account.',
     goHome: 'Go to Iventz',
     notAdmin: 'Your account does not have the admin role.',
     loadFailed: 'Could not load the moderation queue.',
     open: 'Open reports',
     resolved: 'Resolved',
     log: 'Audit trail',
-    preview: 'Local preview. Sample reports, nothing is saved.',
+    unavailable: 'Moderation is unavailable in preview mode.',
     sections: 'Moderation sections',
     noOpen: 'No open reports',
     noResolved: 'No resolved reports yet',
@@ -611,11 +695,23 @@ const en = {
     signInAgain: 'Sign in again to share an event.',
     tooMany: 'Too many checks. Please try again in ten minutes.',
     badRequest: 'Check the link and event details and try again.',
+    badAnnouncement:
+      'Check the details and remove links and contact information from the announcement.',
     notConfigured: 'Link import is not configured yet.',
     checkFailed: 'Could not check this link. Please try again.',
   },
   add: {
     title: 'Add an event by link',
+    restrictedTitle: 'This Luma page is restricted',
+    unavailableTitle: 'Couldn’t read this Luma page',
+    lumaUnavailable:
+      'We couldn’t load the event details. Try again, use another public page or write your own announcement.',
+    usePublicLink: 'Use a public link',
+    writeAnnouncement: 'Write an announcement without a link',
+    recheckLuma: 'Check Luma again',
+    announcement: 'Community announcement',
+    checkAnnouncement:
+      'Only share details you have permission to make public. Posting without a source link as ',
     checkDetails: 'Check event details',
     statuses: {
       ready: 'Ready to share',
@@ -627,6 +723,8 @@ const en = {
     },
     addDetails: 'Add details',
     reasons: {
+      luma_restricted:
+        'Luma marks this page as private, members-only or excluded from indexing. Use a public announcement from the organizer or write your own without the invitation link.',
       unverified_source: 'You can now add the announcement text or a screenshot.',
       needs_input:
         'We couldn’t read the event details from this link. Paste the announcement or add a screenshot.',
@@ -703,6 +801,10 @@ const en = {
     mySubmissions: 'My submissions',
   },
   importInput: {
+    announcementHint:
+      'Use your own words and only public details. Leave out links, private addresses and personal information. The original link and note will be removed when you preview. Use Vienna time.',
+    announcementText: 'Announcement',
+    publicVenue: 'Public venue (optional)',
     calendarFile: 'Choose a calendar file with one event, or paste the announcement text.',
     imageFile: 'Choose a PNG, JPEG or WebP image up to 6 MB.',
     reading: 'Reading screenshot…',

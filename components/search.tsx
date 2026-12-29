@@ -9,6 +9,7 @@ import { useI18n } from './i18n'
 export default function SearchPanel({
   events,
   filters,
+  locationPicker,
   set,
   today,
   heading,
@@ -17,6 +18,7 @@ export default function SearchPanel({
 }: {
   events: Listing[]
   filters: Filters
+  locationPicker: React.ReactNode
   set: (f: Filters) => void
   today: string
   heading?: string
@@ -26,25 +28,13 @@ export default function SearchPanel({
   const { locale, t } = useI18n()
   const [more, toggle] = useState(false)
   const patch = (update: Partial<Filters>) => set({ ...filters, ...update })
-  const values = (key: 'city' | 'topic' | 'type') => [...new Set(events.map((e) => e[key]))]
+  const values = (key: 'topic' | 'type') => [...new Set(events.map((e) => e[key]))]
   const deadline = shift(today, 7)
   const soon = filters.dueBy === deadline && filters.deadline === today
   const inputDate = (key: 'date' | 'until' | 'deadline' | 'dueBy', title: string) => (
     <label>
       {title}
       <input type="date" value={filters[key]} onChange={(e) => patch({ [key]: e.target.value })} />
-    </label>
-  )
-  const select = (key: 'city' | 'type', title: string) => (
-    <label>
-      {title}
-      <select value={filters[key]} onChange={(e) => patch({ [key]: e.target.value })}>
-        {['All', ...values(key)].map((v) => (
-          <option key={v} value={v}>
-            {v === 'All' ? t.common.all : v}
-          </option>
-        ))}
-      </select>
     </label>
   )
   const active = Object.keys(emptyFilters).some(
@@ -77,6 +67,7 @@ export default function SearchPanel({
         </nav>
       )}
       <div className="chips">
+        {locationPicker}
         {['All', ...values('topic')].map((topic) => (
           <button
             key={topic}
@@ -109,8 +100,15 @@ export default function SearchPanel({
           {inputDate('until', t.search.eventThrough)}
           {inputDate('deadline', t.search.deadlineFrom)}
           {inputDate('dueBy', t.search.deadlineThrough)}
-          {select('city', t.search.location)}
-          {select('type', t.search.type)}
+          <label>
+            {t.search.type}
+            <select value={filters.type} onChange={(e) => patch({ type: e.target.value })}>
+              <option value="All">{t.common.all}</option>
+              {values('type').map((type) => (
+                <option key={type}>{type}</option>
+              ))}
+            </select>
+          </label>
           <label>
             {t.search.source}
             <select value={filters.source} onChange={(e) => patch({ source: e.target.value })}>

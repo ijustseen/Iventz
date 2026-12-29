@@ -1,16 +1,15 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
-import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { Login } from './dialogs'
+import { AdminEdits } from './notifications'
 import { EyeOff, ExternalLink, RotateCcw, X } from 'lucide-react'
-import { browserDatabase } from '@/lib/database'
+import { browserDatabase, connected, type Database } from '@/lib/database'
 import {
   allowed,
-  decide,
   isAdmin,
   loadBoard,
   moment,
   noteLimit,
-  sampleBoard,
   sendDecision,
   type Board,
   type Decision,
@@ -19,116 +18,145 @@ import {
 
 import { useI18n } from './i18n'
 
-type Access = 'checking' | 'guest' | 'member' | 'admin' | 'failed'
-type Tab = 'open' | 'resolved' | 'log'
+type Access =
+  | { status: 'checking' | 'guest' | 'member' | 'failed' }
+  | { status: 'admin'; uid: string; board: Board }
+type Tab = 'open' | 'resolved' | 'log' | 'edits'
 const icons = { hide: EyeOff, dismiss: X, restore: RotateCcw }
 
 export function ModerationPanel() {
   const { t } = useI18n()
   const x = t.moderation
   const [db] = useState(browserDatabase)
-  const [access, setAccess] = useState<Access>('checking')
-  const [board, setBoard] = useState<Board | null>(null)
+  const [access, setAccess] = useState<Access>({ status: 'checking' })
+  const [login, setLogin] = useState(false)
+
+  useEffect(() => {
+    if (!db) return
+    let last: string | null | undefined
+    let seq = 0
+    let timer: ReturnType<typeof setTimeout>
+    const check = (uid: string | null) => {
+      const current = ++seq
+      clearTimeout(timer)
+      if (last !== uid) {
+        last = uid
+        setLogin(false)
+        setAccess({ status: uid ? 'checking' : 'guest' })
+      }
+      if (!uid) return
+      // Run outside the auth callback. Discard responses for an earlier session.
+      timer = setTimeout(async () => {
+        try {
+          const admin = await isAdmin(db)
+          if (current !== seq) return
+          if (!admin) {
+            setAccess({ status: 'member' })
+            return
+          }
+          const board = await loadBoard(db)
+          if (current === seq) setAccess({ status: 'admin', uid, board })
+        } catch {
+          if (current === seq) setAccess({ status: 'failed' })
+        }
+      }, 0)
+    }
+    const {
+      data: { subscription },
+    } = db.auth.onAuthStateChange((event, session) => {
+      const uid = session?.user.id ?? null
+      if (uid !== last || event === 'TOKEN_REFRESHED') check(uid)
+    })
+    const onVisible = () => {
+      if (last && !document.hidden) check(last)
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      seq++
+      clearTimeout(timer)
+      subscription.unsubscribe()
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [db])
+
+  if (access.status === 'admin' && db)
+    return (
+      <Dashboard
+        key={access.uid}
+        db={db}
+        board={access.board}
+        update={(board) =>
+          setAccess((current) => {
+            if (current.status !== 'admin' || current.uid !== access.uid) return current
+            return board ? { ...current, board } : { status: 'failed' }
+          })
+        }
+      />
+    )
+
+  return (
+    <section className="panel empty" aria-live="polite">
+      <h1>{x.title}</h1>
+      {!connected && <p>{x.unavailable}</p>}
+      {connected && access.status === 'checking' && <p>{x.checking}</p>}
+      {access.status === 'guest' && db && (
+        <>
+          <p>{x.guest}</p>
+          <button className="primary" onClick={() => setLogin(true)}>
+            {t.common.signIn}
+          </button>
+          {login && <Login account={{ db, logged: false }} close={() => setLogin(false)} />}
+        </>
+      )}
+      {access.status === 'member' && <p>{x.notAdmin}</p>}
+      {access.status === 'failed' && (
+        <>
+          <p>{x.loadFailed}</p>
+          <button className="secondary" onClick={() => window.location.reload()}>
+            {t.common.tryAgain}
+          </button>
+        </>
+      )}
+    </section>
+  )
+}
+
+function Dashboard({
+  db,
+  board,
+  update,
+}: {
+  db: Database
+  board: Board
+  update: (board: Board | null) => void
+}) {
+  const { t } = useI18n()
+  const x = t.moderation
   const [tab, setTab] = useState<Tab>('open')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const refresh = useCallback(async () => {
-    if (!db) return
-    setBoard(await loadBoard(db))
-  }, [db])
-  useEffect(() => {
-    if (!db) {
-      // Local preview: fictional reports that live only in this tab.
-      const start = setTimeout(() => {
-        setBoard(sampleBoard(Date.now()))
-        setAccess('admin')
-      }, 0)
-      return () => clearTimeout(start)
-    }
-    let last: string | null | undefined
-    let seq = 0
-    const {
-      data: { subscription },
-    } = db.auth.onAuthStateChange((_, session) => {
-      const uid = session?.user.id ?? null
-      if (last === uid) return
-      last = uid
-      const current = ++seq
-      setBoard(null)
-      setError('')
-      setAccess(uid ? 'checking' : 'guest')
-      if (!uid) return
-      // Supabase asks not to call it again from inside this callback.
-      setTimeout(async () => {
-        try {
-          const admin = await isAdmin(db)
-          const next = admin ? await loadBoard(db) : null
-          if (current !== seq) return
-          setBoard(next)
-          setAccess(admin ? 'admin' : 'member')
-        } catch {
-          if (current === seq) setAccess('failed')
-        }
-      }, 0)
-    })
-    return () => {
-      seq = -1
-      subscription.unsubscribe()
-    }
-  }, [db])
-
   async function act(report: Report, decision: Decision, note: string) {
-    if (busy || !board) return false
+    if (busy) return false
     setBusy(true)
     setError('')
     try {
-      if (db) {
-        await sendDecision(db, report.id, decision, note, t)
-        await refresh()
-      } else {
-        const next = decide(board, report.id, decision, note, new Date().toISOString())
-        if (next) setBoard(next)
-      }
+      await sendDecision(db, report.id, decision, note, t)
       return true
     } catch (failure) {
       setError((failure as Error).message)
-      await refresh().catch(() => {})
       return false
     } finally {
+      update(await loadBoard(db).catch(() => null))
       setBusy(false)
     }
   }
 
-  if (access !== 'admin' || !board)
-    return (
-      <section className="panel empty" aria-live="polite">
-        <h1>{x.title}</h1>
-        {access === 'checking' && <p>{x.checking}</p>}
-        {access === 'guest' && (
-          <>
-            <p>{x.guest}</p>
-            <Link className="primary" href="/">
-              {x.goHome}
-            </Link>
-          </>
-        )}
-        {access === 'member' && <p>{x.notAdmin}</p>}
-        {(access === 'failed' || (access === 'admin' && !board)) && (
-          <>
-            <p>{x.loadFailed}</p>
-            <button className="secondary" onClick={() => window.location.reload()}>
-              {t.common.tryAgain}
-            </button>
-          </>
-        )}
-      </section>
-    )
-
   const open = board.reports.filter((r) => r.status === 'open')
   const resolved = board.reports.filter((r) => r.status !== 'open')
-  const tabs: [Tab, string, number][] = [
+  const tabs: [Tab, string, number?][] = [
     ['open', x.open, open.length],
+    ['edits', t.changes.proposals],
     ['resolved', x.resolved, resolved.length],
     ['log', x.log, board.log.length],
   ]
@@ -137,12 +165,11 @@ export function ModerationPanel() {
     <div className="stack">
       <div className="moderation-head">
         <h1>{x.title}</h1>
-        {!db && <p className="helper">{x.preview}</p>}
       </div>
       <div className="profile-tabs" role="group" aria-label={x.sections}>
         {tabs.map(([id, title, count]) => (
           <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
-            {title} <span>{count}</span>
+            {title} {count !== undefined && <span>{count}</span>}
           </button>
         ))}
       </div>
@@ -151,7 +178,9 @@ export function ModerationPanel() {
           {error}
         </p>
       )}
-      {tab === 'log' ? (
+      {tab === 'edits' ? (
+        <AdminEdits db={db} />
+      ) : tab === 'log' ? (
         <AuditTrail board={board} />
       ) : list.length ? (
         list.map((report) => <ReportCard key={report.id} report={report} busy={busy} act={act} />)
@@ -210,7 +239,13 @@ function ReportCard({
         )}
         <div className="reported-links">
           {event.visible && (
-            <a href={'/?event=' + event.id + (comment ? '#comment-' + comment.id : '')}>{x.view}</a>
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              href={'/?event=' + event.id + (comment ? '#comment-' + comment.id : '')}
+            >
+              {x.view}
+            </a>
           )}
           {!comment && event.source && (
             <a href={event.source} target="_blank" rel="noopener noreferrer">

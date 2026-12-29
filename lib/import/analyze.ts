@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { LanguageModel } from 'ai'
-import { dayKey, type ImportDraft, type Listing, type Submission } from '../model'
+import { dayKey, locationKey, type ImportDraft, type Listing, type Submission } from '../model'
 import type { Source } from './linz'
 
 const labels = [
@@ -195,6 +195,7 @@ export async function buildDraft(
   const draft: ImportDraft = {
     title,
     source: source.source,
+    city: source.city,
     venue,
     organizer,
     price,
@@ -250,9 +251,11 @@ export function findMatches(row: Source, events: Listing[]): NonNullable<Submiss
   const days = new Set(row.slots.map((s) => dayKey(s.start)))
   return events
     .flatMap((e) => {
-      if (norm(e.city) !== norm(row.city ?? 'Linz')) return []
+      if (!row.city || locationKey(e.city) !== locationKey(row.city)) return []
       const sim = cosine(title, grams(comparable(e.title)))
-      const venue = comparable(row.venue) === comparable(e.venue)
+      // A city or "Online" is not a specific venue shared by two events.
+      const venue =
+        comparable(e.venue) !== comparable(e.city) && comparable(row.venue) === comparable(e.venue)
       const host = !!row.organizer && norm(row.organizer) === norm(e.organizer)
       const time = e.slots.some((a) => times.has(Date.parse(a.start)))
       const sameDay = time || e.slots.some((a) => days.has(dayKey(a.start)))

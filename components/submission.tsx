@@ -5,10 +5,14 @@ import { connected } from '@/lib/database'
 import type { Account } from '@/lib/account'
 import {
   active,
+  hasSource,
+  canRecheckLuma,
+  needsPublicLink,
   publicLink,
   cityFeed,
   assistedSource,
   type Supplement,
+  type Announcement,
   dayKey,
   clock,
   label,
@@ -27,7 +31,8 @@ function needsInput(item: Submission) {
   return (
     connected &&
     item.status === 'pending' &&
-    !/(^|\.)linztermine\.at$/.test(new URL(item.url).hostname) &&
+    !needsPublicLink(item) &&
+    (!item.url || !cityFeed(item.url)) &&
     [
       'unverified_source',
       'needs_input',
@@ -39,6 +44,9 @@ function needsInput(item: Submission) {
   )
 }
 export function submissionStatus(item: Submission, t: Dictionary) {
+  if (item.reason === 'luma_restricted') return t.add.restrictedTitle
+  if (needsPublicLink(item)) return t.add.unavailableTitle
+  if (!item.url && item.status === 'pending' && item.reason === 'expired') return t.add.addDetails
   return needsInput(item) ? t.add.addDetails : t.add.statuses[item.status]
 }
 const reason = (key: string | null | undefined, t: Dictionary) =>
@@ -68,7 +76,8 @@ function Preview({ draft }: { draft: ImportDraft }) {
       </div>
       <h3>{draft.title}</h3>
       <div className="meta">
-        {draft.venue} · {draft.city ?? 'Linz'}{' '}
+        {draft.venue}
+        {draft.city && draft.venue !== draft.city && ' · ' + draft.city}{' '}
         {draft.price === 0 ? '· ' + t.common.free : draft.price !== null ? '· €' + draft.price : ''}
       </div>
       {dates.length > 1 && (
@@ -101,11 +110,13 @@ function Preview({ draft }: { draft: ImportDraft }) {
       </div>
       {!!draft.organizer && <p className="helper">{x.organizedBy(draft.organizer)}</p>}
       <p className="credit">
-        {draft.provenance === 'post'
-          ? x.fromText
-          : draft.provenance === 'details'
-            ? x.fromDetails
-            : x.fromWeb}{' '}
+        {!draft.source
+          ? x.announcement
+          : draft.provenance === 'post'
+            ? x.fromText
+            : draft.provenance === 'details'
+              ? x.fromDetails
+              : x.fromWeb}{' '}
         ·{' '}
         {
           { openai: 'OpenAI', zai: 'GLM', local: x.localAnalysis, gateway: 'AI Gateway' }[
@@ -113,11 +124,13 @@ function Preview({ draft }: { draft: ImportDraft }) {
           ]
         }
       </p>
-      <EventSources
-        source={draft.source}
-        sources={draft.sources}
-        deadlineSource={slot.due_source}
-      />
+      {draft.source && (
+        <EventSources
+          source={draft.source}
+          sources={draft.sources}
+          deadlineSource={slot.due_source}
+        />
+      )}
     </section>
   )
 }
@@ -145,10 +158,23 @@ export function AddDialog({
   const router = useRouter()
   const url = publicLink(raw)
   const social = connected && url && assistedSource(url)
-  const duplicate = events.find((e) => url && (e.source === url || e.sources?.includes(url)))
+  const duplicate = events.find((e) => url && hasSource(e, url))
   const sent = account.profile.submissions.find(
-    (s) => url && (s.url === url || (s.status === 'ready' && s.draft?.sources?.includes(url))),
+    (s) =>
+      url &&
+      hasSource(
+        { source: s.url, sources: s.status === 'ready' ? s.draft?.sources : undefined },
+        url,
+      ),
   )
+  function restart() {
+    select(undefined)
+    edit(false)
+    setPost('')
+    type('')
+    write('')
+    account.setError('')
+  }
   function visit(id: string) {
     const event = events.find((e) => e.id === id)
     close()
@@ -166,20 +192,28 @@ export function AddDialog({
     edit(!!row.fields && needsInput(row))
   }
   async function processLink(
-    url: string,
+    url: string | null,
     note: string,
     id?: string,
-    extra?: Supplement,
+    extra?: Supplement | Announcement,
     manual = false,
   ) {
     setStage(id ? x.sharing : extra ? x.preparing : x.checking)
     try {
       const row = await account.submit(url, note, id, extra)
       if (row) {
-        show(row)
+        show(
+          extra && 'announcement' in extra && row.fields
+            ? { ...row, announcementText: extra.summary }
+            : row,
+        )
         if (manual && needsInput(row)) edit(true)
       } else if (extra && 'details' in extra && current)
-        select({ ...current, fields: extra.details })
+        select({
+          ...current,
+          fields: extra.details,
+          announcementText: 'announcement' in extra ? extra.summary : undefined,
+        })
     } finally {
       setStage('')
     }
@@ -201,13 +235,17 @@ export function AddDialog({
         </div>
       ) : current && editing ? (
         <>
-          {current.reason && current.reason !== 'needs_input' && (
+          {current.reason && !['needs_input', 'luma_restricted'].includes(current.reason) && (
             <p role="status">{reason(current.reason, t)}</p>
           )}
           <DetailForm
             item={current}
             cancel={() => edit(false)}
-            save={(details) => processLink(current.url, current.note, undefined, { details })}
+            save={(details, summary) =>
+              summary === undefined
+                ? processLink(current.url, current.note, undefined, { details })
+                : processLink(null, '', undefined, { announcement: current.id, details, summary })
+            }
           />
         </>
       ) : current ? (
@@ -233,9 +271,9 @@ export function AddDialog({
                     </button>
                   )}
                   <p className="helper">
-                    {x.checkBefore}
+                    {current.url ? x.checkBefore : x.checkAnnouncement}
                     <strong>{account.profile.alias}</strong>
-                    {x.checkAfter}
+                    {current.url ? x.checkAfter : '.'}
                   </p>
                   {current.note && <blockquote className="break-words">{current.note}</blockquote>}
                   <p className="legal-copy helper">
@@ -261,8 +299,31 @@ export function AddDialog({
                         ? x.running
                         : current.status === 'declined'
                           ? x.declined
-                          : (reason(current.reason, t) ?? x.savedForReview)}
+                          : needsPublicLink(current) && current.reason === 'needs_input'
+                            ? x.lumaUnavailable
+                            : (reason(current.reason, t) ?? x.savedForReview)}
                   </p>
+                  {needsPublicLink(current) && (
+                    <>
+                      <button className="primary" onClick={restart}>
+                        {x.usePublicLink}
+                        <ArrowRight />
+                      </button>
+                      <button className="secondary" onClick={() => edit(true)}>
+                        {x.writeAnnouncement}
+                      </button>
+                    </>
+                  )}
+                  {connected && canRecheckLuma(current) && (
+                    <button className="link" onClick={() => processLink(current.url, current.note)}>
+                      {x.recheckLuma}
+                    </button>
+                  )}
+                  {!current.url && (needsInput(current) || current.reason === 'expired') && (
+                    <button className="secondary" onClick={() => edit(true)}>
+                      {x.editDetails}
+                    </button>
+                  )}
                   {!!current.choices?.length && (
                     <>
                       <p className="helper">{x.severalEvents}</p>
@@ -280,6 +341,7 @@ export function AddDialog({
                     </>
                   )}
                   {connected &&
+                    current.url &&
                     current.reason === 'multiple_events' &&
                     !current.choices &&
                     !assistedSource(current.url) && (
@@ -291,7 +353,7 @@ export function AddDialog({
                         {x.lookForEvents}
                       </button>
                     )}
-                  {needsInput(current) && (
+                  {current.url && needsInput(current) && (
                     <form
                       className="stack"
                       onSubmit={(e) => {
@@ -327,6 +389,7 @@ export function AddDialog({
                     </button>
                   ))}
                   {connected &&
+                    current.url &&
                     (current.status === 'processing' ||
                       ['source_unavailable', 'expired', 'model_failed'].includes(
                         current.reason ?? '',
@@ -340,18 +403,11 @@ export function AddDialog({
                     )}
                 </>
               )}
-              <button
-                className="link"
-                onClick={() => {
-                  select(undefined)
-                  setPost('')
-                  type('')
-                  write('')
-                  account.setError('')
-                }}
-              >
-                {x.backToSubmissions}
-              </button>
+              {!needsPublicLink(current) && (
+                <button className="link" onClick={restart}>
+                  {x.backToSubmissions}
+                </button>
+              )}
             </>
           )}
         </>
@@ -485,7 +541,7 @@ export function AddDialog({
               <h3>{x.mySubmissions}</h3>
               {account.profile.submissions.map((s) => (
                 <button className="submission" key={s.id} onClick={() => show(s)}>
-                  <span>{s.draft?.title || s.url}</span>
+                  <span>{s.draft?.title || s.url || x.announcement}</span>
                   <b className="shrink-0">{submissionStatus(s, t)}</b>
                   {s.status === 'pending' ? <Clock3 /> : <ArrowRight />}
                 </button>

@@ -32,7 +32,6 @@ import { submissionStatus } from './submission'
 import { FeedSkeleton } from './skeletons'
 import { AccountPrivacy } from './account-privacy'
 import { reportPath } from '@/lib/contact'
-import { ModerationLink } from './report'
 import { photoSrc } from '@/lib/profile-media'
 import { Banner } from './profile-media'
 import { ProfileBadges } from './badges'
@@ -86,8 +85,8 @@ function Header({
     }
   }
   return (
-    <header className="profile-header panel">
-      <Banner src={photoSrc(card, 'cover')} />
+    <header className={'profile-header panel' + (card.cover_hidden ? ' no-cover' : '')}>
+      {!card.cover_hidden && <Banner src={photoSrc(card, 'cover')} />}
       <div className="profile-about">
         <div className="profile-portrait">
           <Avatar name={card.alias} src={photoSrc(card, 'avatar')} />
@@ -358,7 +357,7 @@ export default function ProfilePage(props: Props) {
     ? events
         .filter((event) => event.author_key === key)
         .sort((a, b) => Date.parse(b.published) - Date.parse(a.published))
-    : []
+    : events.filter((event) => account.mine?.(event))
   if (member !== null) {
     return posts.length ? (
       <PublicProfile key={member} posts={posts} member={member} actions={actions} />
@@ -395,7 +394,6 @@ export default function ProfilePage(props: Props) {
     <div className="columns profile-page">
       <div className="min-w-0">
         <Header card={profile} actions={actions} edit={edit} posts={posts} />
-        <ModerationLink account={account} />
         <div className="profile-tabs" role="group" aria-label={x.activity}>
           {tabs.map(([id, title]) => (
             <button key={id} aria-pressed={current === id} onClick={() => switchTo(id)}>
@@ -443,9 +441,10 @@ export default function ProfilePage(props: Props) {
                   <b>
                     {(s.event_id && events.find((e) => e.id === s.event_id)?.title) ||
                       s.draft?.title ||
-                      s.url}
+                      s.url ||
+                      t.add.announcement}
                   </b>
-                  <small>{new URL(s.url).hostname}</small>
+                  <small>{s.url ? new URL(s.url).hostname : t.add.announcement}</small>
                 </span>
                 <span className="tag">{submissionStatus(s, t)}</span>
                 <ChevronRight size={15} />

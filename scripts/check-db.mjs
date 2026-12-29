@@ -45,13 +45,15 @@ select 'Missing or disabled trigger ' || name
 from (values ('public.submissions','submission_limits'),('public.comments','comment_limits')) t(rel,name)
 where not exists (select from pg_trigger where tgrelid=to_regclass(rel) and tgname=name and tgenabled in ('O','A'));
 select 'Missing table or RLS disabled on ' || rel
-from (values ('public.calendar_feeds'),('public.reports'),('iventz_private.admins'),
+from (values ('public.calendar_feeds'),('public.reports'),('public.event_edits'),('public.event_notices'),('iventz_private.admins'),
              ('iventz_private.moderation_log'),('iventz_private.import_usage')) t(rel)
 where not exists (select from pg_class where oid=to_regclass(rel) and relrowsecurity);
 select 'Missing function or unexpected permissions for ' || signature
 from (values ('public.is_admin()',false),('public.moderation_queue(boolean,integer)',false),
              ('public.moderation_history(integer)',false),('public.moderate(uuid,text,text)',false),
              ('public.report_content(uuid,text,text,uuid)',false),
+             ('public.change_event(uuid,integer,text,jsonb,text,uuid)',false),
+             ('public.pending_edits(boolean)',false),('public.event_inbox(uuid[],boolean)',false),
              ('public.calendar_feed(text)',true),('public.replace_calendar_feed()',false)) t(signature,guest)
 where has_function_privilege('authenticated',to_regprocedure(signature),'execute') is not true
    or has_function_privilege('anon',to_regprocedure(signature),'execute') is distinct from guest;

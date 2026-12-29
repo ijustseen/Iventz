@@ -67,6 +67,7 @@ function entry(plan: Plan, origin: string, now: number) {
     'BEGIN:VEVENT',
     'UID:' + slot.id + (deadline ? '-deadline' : '') + '@iventz',
     'DTSTAMP:' + stamp(now),
+    event.revision !== undefined && 'SEQUENCE:' + event.revision,
     'DTSTART:' + stamp(plan.date),
     // An unknown end stays unknown. A deadline is a moment, not a booking.
     !deadline && slot.end && 'DTEND:' + stamp(slot.end),

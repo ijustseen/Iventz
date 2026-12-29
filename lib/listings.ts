@@ -1,5 +1,5 @@
 import { cityPath, citySlug, eventCities, eventPath, slug } from './discovery'
-import { active, type Listing } from './model'
+import { active, eventLocation, locationKey, type Listing } from './model'
 import { dictionaries, type Locale } from './i18n'
 
 // A topic page with a single post would repeat that post, so it is not published.
@@ -21,23 +21,38 @@ export function listingEvents(events: Listing[], { topic, city }: Scope, now: nu
   return events.filter(
     (event) =>
       (!topic || topicSlug(event.topic) === topicSlug(topic)) &&
-      (!city || citySlug(event.city) === citySlug(city)) &&
+      (!city || locationKey(eventLocation(event)) === locationKey(city)) &&
       event.slots.some((slot) => active(slot, now)),
   )
 }
 
 // Topics first, then each topic's cities. Listings below the minimum are left out.
 export function topicListings(events: Listing[], now: number): Scope[] {
-  const topics = new Map<string, string>()
+  // Count posts once instead of rescanning every event for every topic × city.
+  const topics = new Map<string, { topic: string; count: number; cities: Map<string, number> }>()
   for (const event of events) {
     const key = topicSlug(event.topic)
-    if (key && !topics.has(key)) topics.set(key, event.topic.trim())
+    if (!key || !event.slots.some((slot) => active(slot, now))) continue
+    const row = topics.get(key) ?? {
+      topic: event.topic.trim(),
+      count: 0,
+      cities: new Map<string, number>(),
+    }
+    row.count++
+    const city = locationKey(eventLocation(event))
+    row.cities.set(city, (row.cities.get(city) ?? 0) + 1)
+    topics.set(key, row)
   }
   const cities = eventCities(events, now)
   return [...topics.values()]
-    .sort((a, b) => a.localeCompare(b, 'en'))
-    .flatMap((topic) => [{ topic }, ...cities.map((city) => ({ topic, city }))])
-    .filter((scope) => listingEvents(events, scope, now).length >= minListing)
+    .filter((row) => row.count >= minListing)
+    .sort((a, b) => a.topic.localeCompare(b.topic, 'en'))
+    .flatMap(({ topic, cities: counts }) => [
+      { topic },
+      ...cities
+        .filter((city) => (counts.get(locationKey(city)) ?? 0) >= minListing)
+        .map((city) => ({ topic, city })),
+    ])
 }
 
 export function listings(events: Listing[], now: number): Scope[] {
@@ -45,6 +60,7 @@ export function listings(events: Listing[], now: number): Scope[] {
 }
 
 export function listingAt(events: Listing[], now: number, path: string) {
+  if (!path.startsWith('/events/in/') && !path.startsWith('/events/topic/')) return
   return listings(events, now).find((scope) => listingPath(scope) === path)
 }
 
@@ -64,7 +80,8 @@ export function listingByKey(events: Listing[], now: number, key: string | null)
 export function postListing(event: Listing, key: string | null): Scope | undefined {
   if (!key) return
   const candidates: Scope[] = []
-  const { city, topic } = event
+  const { topic } = event
+  const city = eventLocation(event)
   if (citySlug(city)) candidates.push({ city })
   if (topicSlug(topic)) {
     candidates.push({ topic })
@@ -78,7 +95,7 @@ export function listingHeading({ topic, city }: Scope, locale: Locale = 'en') {
 }
 
 export const listingTitle = (scope: Scope, locale: Locale = 'en') =>
-  dictionaries[locale].listing.title(listingHeading(scope, locale), !scope.city && !!scope.topic)
+  dictionaries[locale].listing.title(listingHeading(scope, locale))
 
 export function listingDescription(
   events: Listing[],
@@ -88,7 +105,7 @@ export function listingDescription(
 ) {
   const names = listingEvents(events, scope, now).map((event) => event.title)
   return dictionaries[locale].listing
-    .description(listingHeading(scope, locale), !!scope.city, names.slice(0, 3))
+    .description(listingHeading(scope, locale), names.slice(0, 3))
     .slice(0, 175)
 }
 

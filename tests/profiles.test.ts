@@ -80,7 +80,7 @@ test('backfill, author changes, duplicate submissions and private data on public
   await assert.rejects(rows('select * from profiles'))
   const card = () => rows(`select * from author_card('${key}')`)
   assert.deepEqual(await card(), [
-    { public_id: key, alias: 'Carla', bio: 'AI student', city: 'Linz' },
+    { public_id: key, alias: 'Carla', bio: 'AI student', city: 'Linz', cover_hidden: false },
   ])
   assert.deepEqual(await rows(`select * from author_card('${alice}')`), [])
   assert.deepEqual(

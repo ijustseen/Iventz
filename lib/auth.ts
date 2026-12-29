@@ -5,6 +5,7 @@ export const callbackPath = '/auth/callback'
 
 // The browser can contain arbitrary data. Rebuild a relative route from known fields.
 export function returnPath(search: string) {
+  if (search === '/admin' || search.startsWith('/admin?')) return '/admin'
   if (search === '/settings' || search.startsWith('/settings?')) {
     const section = new URLSearchParams(search.split('?')[1]).get('section')
     return section === 'account' || section === 'privacy'
@@ -52,7 +53,7 @@ export function beginSignIn() {
   const target =
     location.pathname === '/settings'
       ? location.pathname + location.search
-      : location.pathname.startsWith('/events/')
+      : location.pathname === '/admin' || location.pathname.startsWith('/events/')
         ? location.pathname
         : location.search
   localStorage.setItem(returnKey, returnPath(target))

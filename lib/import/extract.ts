@@ -2,7 +2,14 @@ import { load } from 'cheerio'
 import { adapter } from 'parse5-htmlparser2-tree-adapter'
 import { de, en, type ParsedComponents } from 'chrono-node'
 import { Temporal } from '@js-temporal/polyfill'
-import { dayKey, publicLink, assistedSource, type ImportChoice, type ImportFields } from '../model'
+import {
+  dayKey,
+  publicLink,
+  assistedSource,
+  isLumaLink,
+  type ImportChoice,
+  type ImportFields,
+} from '../model'
 import { calendarEvents } from './ical'
 import { vienna } from './linz'
 import { sourceAdapter } from './sources'
@@ -15,9 +22,10 @@ export type Extracted =
       day?: string
       links?: string[]
       calendar?: string
+      cityOnly?: boolean
     }
   | {
-      reason: 'multiple_events' | 'check_facts' | 'needs_input'
+      reason: 'multiple_events' | 'check_facts' | 'needs_input' | 'luma_restricted'
       fields?: never
       body?: never
       choices?: ImportChoice[]
@@ -323,7 +331,7 @@ export function extractPage(html: string, pageUrl?: string): Extracted {
     /noindex|nosnippet|noarchive|none/i.test(meta('robots') + ' ' + meta('iventzbot')) ||
     $('input[type=password]').length
   )
-    return { reason: 'needs_input' }
+    return { reason: pageUrl && isLumaLink(pageUrl) ? 'luma_restricted' : 'needs_input' }
   let events: RecordData[] = []
   const nodes: unknown[] = []
   $('script[type="application/ld+json"]')
@@ -355,9 +363,9 @@ export function extractPage(html: string, pageUrl?: string): Extracted {
   }
   const adapter = sourceAdapter(pageUrl)
   const calendar = adapter?.calendar?.($, pageUrl!)
-  if (adapter) {
-    const adapted = adapter.adapt($, events, pageUrl!)
-    if (adapted.restricted) return { reason: 'needs_input' }
+  const adapted = adapter?.adapt($, events, pageUrl!)
+  if (adapted) {
+    if (adapted.restricted) return { reason: 'luma_restricted' }
     events = adapted.events
     if (adapted.list) return several(events, pageUrl)
   }
@@ -405,6 +413,13 @@ export function extractPage(html: string, pageUrl?: string): Extracted {
     const result = structured(events[0])
     if (!result.fields) return result
     const f = result.fields
+    if (adapted?.cityOnly) {
+      result.cityOnly = true
+      // Some Luma pages publish the city only as a title suffix ("Workshop – Linz").
+      // A host name or an incidental mention in the description isn't a location.
+      const suffix = f.title.match(/\s(?:[-–—|]|in)\s+([\p{L}]+)$/iu)?.[1]
+      if (!f.city && suffix) f.city = cityFrom(suffix)
+    }
     // Some calendars emit identical midnight timestamps for an all-day
     // placeholder. Require an explicit time on the same date in the page text.
     const dateOnly =

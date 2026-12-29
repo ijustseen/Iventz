@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { notFound, permanentRedirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import CatalogView from '@/components/discovery'
 import { loadCatalog, singleEvent } from '@/lib/catalog'
 import { connected } from '@/lib/database'
@@ -16,7 +16,7 @@ const load = cache(async (slug: string) => {
   const choice = eventBySlug(data.events, slug)
   if (!choice) notFound()
   const canonical = eventPath(choice)
-  if (decodeURIComponent(canonical) !== '/events/' + slug) permanentRedirect(canonical)
+  if (decodeURIComponent(canonical) !== '/events/' + slug) redirect(canonical)
   return { data, choice }
 })
 

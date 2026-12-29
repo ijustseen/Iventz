@@ -9,9 +9,9 @@ import { requestLocale } from '@/lib/i18n/server'
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ searchParams }: PageProps<'/'>): Promise<Metadata> {
-  const { view, event, member, section, day, code } = await searchParams
+  const { view, event, member, section, day, code, city } = await searchParams
   if (
-    [event, member, section, day, code].some((value) => value !== undefined) ||
+    [event, member, section, day, code, city].some((value) => value !== undefined) ||
     Array.isArray(view)
   )
     return { robots: noIndex }

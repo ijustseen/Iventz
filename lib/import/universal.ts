@@ -2,6 +2,8 @@ import {
   assistedSource,
   cityFeed,
   dayKey,
+  hasSource,
+  isLumaLink,
   publicLink,
   type ImportChoice,
   type ImportDraft,
@@ -32,9 +34,9 @@ function safeField(value: string, max: number) {
 }
 
 export function prepare(
-  url: string,
+  url: string | null,
   content: Extracted,
-  provenance: 'web' | 'post' | 'details',
+  provenance: NonNullable<ImportDraft['provenance']>,
   events: Listing[],
   now: number,
 ): Review {
@@ -45,12 +47,17 @@ export function prepare(
   const due = f.due ? instant(f.due) : null
   const deadline =
     due && f.kind
-      ? { due, kind: f.kind, due_label: safeField(f.due_label || '', 60), due_source: url }
+      ? {
+          due,
+          kind: f.kind,
+          due_label: safeField(f.due_label || '', 60),
+          ...(url ? { due_source: url } : {}),
+        }
       : {}
   const fields: ImportFields = {
     ...(f.due ? { due: f.due, kind: f.kind, due_label: f.due_label } : {}),
     title: safeField(f.title, 200),
-    venue: safeField(f.venue, 180),
+    venue: safeField(content.cityOnly ? f.city : f.venue, 180),
     city: safeField(f.city, 90),
     organizer: safeField(f.organizer, 140),
     price: f.price,
@@ -92,11 +99,12 @@ export function prepare(
       .filter((t) => t !== type && t !== topic && t !== 'JKU')
       .slice(0, 2)
       .join(' and ') || (topic === 'Other' ? '' : topic)
+  const place = venue === city ? (city === 'Online' ? ' online' : ' in ' + city) : ' at ' + venue
   const summary = organizer
-    ? organizer + ' hosts ' + title + ' at ' + venue + '.'
+    ? organizer + ' hosts ' + title + place + '.'
     : subject && !title.toLowerCase().includes(subject.toLowerCase())
-      ? 'This ' + type.toLowerCase() + ' at ' + venue + ' focuses on ' + subject + '.'
-      : title + ' takes place at ' + venue + '.'
+      ? 'This ' + type.toLowerCase() + place + ' focuses on ' + subject + '.'
+      : title + ' takes place' + place + '.'
   return {
     draft: {
       source: url,
@@ -116,6 +124,30 @@ export function prepare(
     candidates,
     reason: candidates.length ? 'possible_match' : null,
   }
+}
+
+// This path takes only the author's own words. No page, invitation, original
+// note or external language model participates in the new public post.
+export function prepareAnnouncement(
+  fields: ImportFields,
+  summary: string,
+  events: Listing[],
+  now: number,
+): Review | null {
+  const text = [
+    summary,
+    fields.title,
+    fields.city,
+    fields.venue,
+    fields.organizer,
+    fields.due_label,
+  ].join('\n')
+  if (/[<>@]|https?:|www\.|\b(?:lu\.ma|luma\.com)\b|\blm_api_id\b/i.test(text)) return null
+  const body = safeField(summary, 260)
+  if (!body) return null
+  const result = prepare(null, { fields, body }, 'announcement', events, now)
+  if (result.draft) result.draft.summary = body
+  return result
 }
 
 export type SourceGroup = { urls: string[]; day: string }
@@ -192,7 +224,7 @@ function combine(pages: Entry[], day?: string) {
         /\b(discount|early.bird|zzgl)\b/i.test(body)))
   )
     f.price = null
-  return { fields: f, body, deadline: deadline?.url }
+  return { fields: f, body, deadline: deadline?.url, cityOnly: pages.some((p) => p.data.cityOnly) }
 }
 
 async function readSources(
@@ -244,6 +276,10 @@ async function readSources(
   const urls = confirmed?.urls.slice(0, 3) ?? [url]
   const responses = await Promise.all(urls.map(page))
   const primary = responses[urls.indexOf(url)]
+  if (responses.some((p) => p.reason === 'luma_restricted'))
+    return {
+      reason: primary?.reason === 'luma_restricted' ? 'luma_restricted' : 'check_facts',
+    } as const
   if (!primary?.fields && (!confirmed || primary?.reason !== 'needs_input'))
     return { reason: primary?.reason ?? 'needs_input', choices: primary?.choices } as const
   if (responses.some((p) => p.reason === 'check_facts')) return { reason: 'check_facts' } as const
@@ -274,6 +310,15 @@ export async function importEvent(
   options: Options = {},
 ): Promise<Review> {
   if (cityFeed(url)) return { reason: 'city_paused' }
+  // A direct API request with text or edited fields must not turn a private
+  // invitation into a public source. Announcements have a separate, URL-free path.
+  if (isLumaLink(url) && extra && !('links' in extra)) {
+    const html = await read(url).catch(() => null)
+    if (!html) return { reason: 'needs_input' }
+    const page = extractPage(html, url)
+    if (page.reason === 'luma_restricted' || page.reason === 'check_facts')
+      return { reason: page.reason }
+  }
   const { group, previous, enrich = providerClient() } = options
   let content: Extracted
   let sources = [url]
@@ -329,7 +374,7 @@ export async function importEvent(
   const provenance = post ? 'post' : 'web'
   const quick = prepare(url, content, provenance, events, now)
   if (quick.reason === 'possible_match' || quick.reason === 'check_facts') return quick
-  const known = events.find((e) => sources.some((s) => e.source === s || e.sources?.includes(s)))
+  const known = events.find((e) => sources.some((s) => hasSource(e, s)))
   if (known)
     return {
       reason: 'possible_match',
@@ -342,8 +387,10 @@ export async function importEvent(
   if (ai) {
     const { facts } = ai
     f.title ||= facts.title
-    f.city ||= facts.city
-    f.venue ||= facts.venue
+    if (!content.cityOnly) {
+      f.city ||= facts.city
+      f.venue ||= facts.venue
+    }
     f.organizer ||= facts.organizer
     if (!f.start && facts.when) {
       const timed = extractPost(facts.when, f.title)

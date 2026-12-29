@@ -84,6 +84,7 @@ export function PhotoEditor({
     edits[key] === undefined ? photoSrc(profile, key) : edits[key] || undefined
   const avatar = source('avatar'),
     cover = source('cover')
+  const hidden = edits.cover_hidden ?? profile.cover_hidden
   return (
     <div>
       <input
@@ -99,7 +100,7 @@ export function PhotoEditor({
         }}
       />
       <div className="photo-editor">
-        <Banner src={cover} />
+        {hidden ? <div className="profile-banner blank-cover" /> : <Banner src={cover} />}
         <button type="button" className="change-cover" onClick={() => open('cover')}>
           <ImagePlus size={15} />
           {cover ? t.photo.changeCover : t.photo.addCover}
@@ -120,22 +121,38 @@ export function PhotoEditor({
           </button>
         </div>
       </div>
-      {(avatar || cover) && (
-        <div className="remove-photos">
-          {avatar && (
-            <button type="button" onClick={() => change({ ...edits, avatar: null })}>
-              <Trash2 size={13} />
-              {t.photo.remove}
-            </button>
-          )}
-          {cover && (
-            <button type="button" onClick={() => change({ ...edits, cover: null })}>
-              <RotateCcw size={13} />
-              {t.photo.resetCover}
-            </button>
-          )}
-        </div>
-      )}
+      <div className="remove-photos">
+        {avatar && (
+          <button type="button" onClick={() => change({ ...edits, avatar: null })}>
+            <Trash2 size={13} />
+            {t.photo.remove}
+          </button>
+        )}
+        {edits.avatar === null && profile.avatar_id && (
+          <button type="button" onClick={() => change({ ...edits, avatar: undefined })}>
+            <RotateCcw size={14} />
+            {t.photo.undo}
+          </button>
+        )}
+        {!hidden && (
+          <button
+            type="button"
+            onClick={() => change({ ...edits, cover: null, cover_hidden: true })}
+          >
+            <Trash2 size={14} />
+            {t.photo.removeCover}
+          </button>
+        )}
+        {(cover || hidden) && (
+          <button
+            type="button"
+            onClick={() => change({ ...edits, cover: null, cover_hidden: false })}
+          >
+            <RotateCcw size={13} />
+            {t.photo.resetCover}
+          </button>
+        )}
+      </div>
       <p className="helper mt-2">{t.photo.hint}</p>
     </div>
   )

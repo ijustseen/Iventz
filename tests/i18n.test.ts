@@ -80,7 +80,7 @@ test('dates, relative times and listings follow the language', () => {
   assert.equal(relative('2027-05-10T11:30:00Z', now, 'de'), 'gestern')
   assert.equal(listingHeading({ topic: 'AI', city: 'Linz' }), 'AI events in Linz')
   assert.equal(listingHeading({ topic: 'AI', city: 'Linz' }, 'de'), 'KI-Events in Linz')
-  assert.equal(listingTitle({ topic: 'AI' }, 'de'), 'Kommende KI-Events in Österreich · Iventz')
+  assert.equal(listingTitle({ topic: 'AI' }, 'de'), 'Kommende KI-Events · Iventz')
   assert.match(listingIntro([], { city: 'Linz' }, now, 'de'), /^0 kommende Events in Linz\./)
 })
 

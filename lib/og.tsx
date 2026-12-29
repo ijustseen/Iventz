@@ -57,7 +57,7 @@ export function listingCard(events: Listing[], now: number, path: string): Card 
 
 export const homeCard: Card = {
   label: 'Community event feed',
-  title: 'Events in Linz and across Austria',
+  title: 'Find local and online events',
   facts: ['Meetups, workshops and conferences with dates, venues and registration deadlines'],
 }
 

@@ -5,31 +5,36 @@ import {
   assistedSource,
   cityFeed,
   publicLink,
+  canRecheckLuma,
   type Submission,
   type ImportDraft,
 } from '@/lib/model'
-import { importEvent, type Review, type SourceGroup } from '@/lib/import/universal'
+import {
+  importEvent,
+  prepareAnnouncement,
+  type Review,
+  type SourceGroup,
+} from '@/lib/import/universal'
 
 export const runtime = 'nodejs'
 export const maxDuration = 45
 
+const details = z.strictObject({
+  title: z.string().trim().min(3).max(200),
+  venue: z.string().trim().min(1).max(180),
+  organizer: z.string().trim().max(140),
+  city: z.string().trim().min(1).max(90),
+  start: z.iso.datetime({ local: true }),
+  end: z.union([z.iso.datetime({ local: true }), z.literal('')]),
+  due: z.iso.datetime({ local: true }).optional(),
+  kind: z.enum(['application', 'registration']).optional(),
+  due_label: z.string().trim().max(60).optional(),
+  price: z.number().min(0).max(99999).nullable(),
+})
 const extra = z.union([
   z.strictObject({ links: z.array(z.string().max(2048)).min(1).max(2) }),
   z.strictObject({ post: z.string().trim().min(1).max(8000), allowAI: z.boolean().optional() }),
-  z.strictObject({
-    details: z.strictObject({
-      title: z.string().trim().min(3).max(200),
-      venue: z.string().trim().min(1).max(180),
-      organizer: z.string().trim().max(140),
-      city: z.string().trim().min(1).max(90),
-      start: z.iso.datetime({ local: true }),
-      end: z.union([z.iso.datetime({ local: true }), z.literal('')]),
-      due: z.iso.datetime({ local: true }).optional(),
-      kind: z.enum(['application', 'registration']).optional(),
-      due_label: z.string().trim().max(60).optional(),
-      price: z.number().min(0).max(99999).nullable(),
-    }),
-  }),
+  z.strictObject({ details }),
 ])
 const input = z.discriminatedUnion('action', [
   z
@@ -41,6 +46,12 @@ const input = z.discriminatedUnion('action', [
     })
     .strict(),
   z.object({ action: z.literal('share'), id: z.uuid() }).strict(),
+  z.strictObject({
+    action: z.literal('announce'),
+    id: z.uuid(),
+    details,
+    summary: z.string().trim().min(1).max(260),
+  }),
 ])
 
 function reply(data: object, status = 200) {
@@ -102,6 +113,16 @@ export async function POST(req: Request) {
       const { item } = await rpc({ action: 'share', submission: data.id })
       return reply({ item })
     }
+    if (data.action === 'announce') {
+      const now = Date.now()
+      const { events } = await catalog(now)
+      const result = prepareAnnouncement(data.details, data.summary, events, now)
+      if (!result) return reply({ error: 'invalid' }, 400)
+      const { fields, ...analysis } = result
+      const { item } = await rpc({ action: 'announce', submission: data.id, analysis })
+      if (item.status === 'pending' && fields) item.fields = fields
+      return reply({ item })
+    }
     if (data.extra && 'links' in data.extra) {
       const links = data.extra.links.map(publicLink)
       if (
@@ -117,12 +138,12 @@ export async function POST(req: Request) {
       link: url,
       message: data.note,
     })
-    // The list of events is not stored. Read the calendar again under the
-    // database limit for repeated checks.
+    // Lists and incomplete details are transient. An explicit retry re-reads the
+    // source under the existing database limits, including after visibility changes.
     if (
       !started.process &&
       started.item.status === 'pending' &&
-      started.item.reason === 'multiple_events' &&
+      (started.item.reason === 'multiple_events' || canRecheckLuma(started.item)) &&
       !assistedSource(url!)
     )
       started = await rpc({ action: 'supplement', link: url, message: data.note })

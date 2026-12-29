@@ -100,10 +100,10 @@ const de: Dictionary = {
     help: 'Hilfe & Kontakt',
   },
   meta: {
-    siteTitle: 'Events in Linz und ganz Österreich | Iventz',
+    siteTitle: 'Events vor Ort und online finden | Iventz',
     description:
-      'Finde Meetups, Workshops und Konferenzen in Linz, Salzburg und ganz Österreich. Termine, Orte und Anmeldefristen auf Iventz.',
-    searchTitle: 'Events in Österreich suchen · Iventz',
+      'Entdecke Meetups, Workshops, Konzerte und Konferenzen aus der Community. Finde Events in deiner Stadt oder online und prüfe die Anmeldefristen auf Iventz.',
+    searchTitle: 'Events suchen · Iventz',
     moderationTitle: 'Moderation · Iventz',
     errorTitle: 'Etwas ist schiefgelaufen · Iventz',
   },
@@ -111,7 +111,7 @@ const de: Dictionary = {
     skip: 'Zum Inhalt springen',
     about:
       'Iventz ist eine kostenlose Community-Plattform, um öffentliche Events zu finden und zu teilen. Stöbere ohne Konto im Feed, behalte Anmeldefristen im Blick und sammle deine Pläne in einem privaten Kalender.',
-    place: 'Linz, Österreich · Wiener Zeit',
+    place: 'Alle Uhrzeiten in Wiener Zeit',
     preview: ' · Lokale Vorschau. Beispiel-Events sind erfunden.',
   },
   errors: {
@@ -144,7 +144,20 @@ const de: Dictionary = {
     profileUpdated: 'Profil aktualisiert',
   },
   feed: {
-    heading: 'Kommende Events in Linz und ganz Österreich',
+    heading: 'Kommende Events aus der Community',
+    allPlaces: 'Alle Orte',
+    tune: 'Feed anpassen',
+    choose: 'Interessen wählen',
+    clearInterests: 'Alle Interessen entfernen',
+    reasons: {
+      interest: (name) => 'Passt zu deinem Interesse · ' + name,
+      local: (city) => 'In deiner Stadt · ' + city,
+      topic: (name) => 'Mehr zu ' + name + ' passend zu deiner Aktivität',
+      tag: (name) => 'Ähnlich wie Events, auf die du reagiert hast · ' + name,
+      author: () => 'Du hast auf einen anderen Beitrag dieser Person reagiert',
+      format: (name) => 'Ein Format, das dich interessiert · ' + name,
+      deadline: () => 'Weniger als 3 Tage bis zum Ende der Anmelde- oder Bewerbungsfrist',
+    },
     forYou: 'Für dich',
     discover: 'Entdecken',
     latest: 'Neueste',
@@ -163,7 +176,7 @@ const de: Dictionary = {
   search: {
     heading: 'Events suchen',
     find: 'Event finden',
-    placeholder: 'Probier „KI in Linz“ oder einen Ort',
+    placeholder: 'Thema, Stadt oder Ort',
     relatedLabel: 'Verwandte Event-Listen',
     related: 'Verwandt',
     closingSoon: 'Frist endet bald',
@@ -181,12 +194,10 @@ const de: Dictionary = {
   },
   listing: {
     heading: (topic, city) => (topic ? topicEvents(topic) : 'Events') + (city ? ' in ' + city : ''),
-    title: (heading, national) =>
-      'Kommende ' + heading + (national ? ' in Österreich' : '') + ' · Iventz',
-    description: (heading, city, names) =>
+    title: (heading) => 'Kommende ' + heading + ' · Iventz',
+    description: (heading, names) =>
       'Finde ' +
       heading +
-      (city ? '' : ' in Linz und ganz Österreich') +
       ', darunter ' +
       names.join(' und ') +
       '. Mit Terminen, Orten und Anmeldefristen.',
@@ -206,6 +217,79 @@ const de: Dictionary = {
     minutes: (n) => 'vor ' + n + ' Min.',
     hours: (n) => 'vor ' + n + ' Std.',
     yesterday: 'gestern',
+  },
+  changes: {
+    edit: 'Beitrag bearbeiten',
+    suggest: 'Änderung vorschlagen',
+    edited: 'Bearbeitet',
+    updated: 'Beitrag aktualisiert',
+    sent: 'Vorschlag zur Prüfung gesendet',
+    demoSent: 'Vorschlag nur in dieser Demo gespeichert',
+    ownerHint:
+      'Dein Text und die Eventdetails sind öffentlich. Änderungen an Zeit, Frist und Status gelten nur für diesen Termin.',
+    memberHint:
+      'Der Autor oder die Moderation prüft deinen Vorschlag. Gib nur öffentliche Eventdetails an.',
+    facts: 'Eventdetails',
+    date: 'Dieser Termin',
+    reason: 'Wie hast du das überprüft?',
+    reasonHint:
+      'Zum Beispiel hat der Veranstalter einen Raumwechsel angekündigt. Keine Links oder privaten Daten.',
+    review: 'Änderungen prüfen',
+    publish: 'Änderungen veröffentlichen',
+    send: 'Vorschlag senden',
+    confirm:
+      'Wer das Event gespeichert oder zugesagt hat, wird über Änderungen informiert. Änderungen an deinem persönlichen Text lösen keine Benachrichtigung aus.',
+    scheduled: 'Geplant',
+    proposals: 'Änderungsvorschläge',
+    approve: 'Annehmen und veröffentlichen',
+    decline: 'Ablehnen',
+    pendingHint:
+      'Prüfe vor dem Annehmen die Originalankündigung. Die markierten Änderungen werden sofort veröffentlicht.',
+    bell: 'Benachrichtigungen',
+    mark: 'Alle als gelesen markieren',
+    markOne: 'Als gelesen markieren',
+    empty: 'Du bist auf dem neuesten Stand',
+    inboxHint:
+      'Hier siehst du Änderungen für gemerkte Events und Zusagen sowie Fristen der nächsten 72 Stunden.',
+    noProposals: 'Keine offenen Vorschläge',
+    read: 'Gelesen',
+    unread: 'Ungelesen',
+    retry: 'Aktualisierungen konnten nicht geladen werden. Versuch es erneut.',
+    field: {
+      title: 'Titel',
+      summary: 'Beschreibung',
+      note: 'Dein Text',
+      venue: 'Veranstaltungsort',
+      city: 'Stadt',
+      organizer: 'Veranstalter',
+      price: 'Preis',
+      start: 'Beginn',
+      end: 'Ende',
+      due: 'Frist',
+      kind: 'Art der Frist',
+      status: 'Status',
+    },
+    notice: {
+      accepted: 'Dein Vorschlag wurde angenommen',
+      declined: 'Dein Vorschlag wurde abgelehnt',
+      superseded: 'Der Beitrag wurde vor der Prüfung deines Vorschlags geändert',
+      changed: 'Event aktualisiert',
+      cancelled: 'Termin abgesagt',
+      deadline: 'Frist läuft bald ab',
+    },
+    errors: {
+      invalid_change:
+        'Überprüfe Termine und öffentliche Details. Verwende Text ohne Links oder E-Mail-Adressen.',
+      invalid_reason:
+        'Begründe die Änderung mit mindestens drei Zeichen, ohne Links oder Kontaktdaten.',
+      no_change: 'Ändere zuerst mindestens ein Feld.',
+      already_pending: 'Dein Vorschlag für diesen Termin wird bereits geprüft.',
+      stale_revision: 'Der Beitrag wurde geändert. Lade die Seite neu.',
+      unavailable: 'Dieser Beitrag ist nicht mehr verfügbar.',
+      not_allowed: 'Diese Änderung ist nicht möglich. Lade die Seite neu und prüfe dein Konto.',
+      rate_limit: 'Zu viele Änderungen. Versuch es in ein paar Minuten erneut.',
+      failed: 'Änderung konnte nicht gespeichert werden. Versuch es erneut.',
+    },
   },
   post: {
     like: (title) => 'Gefällt mir: ' + title,
@@ -342,7 +426,8 @@ const de: Dictionary = {
     publicHint:
       'Dein Name, deine Stadt und dein Text sind öffentlich. Änderungen an Name und Foto gelten auch für frühere Beiträge und Kommentare.',
     interests: 'Meine Interessen',
-    interestsHint: 'Nur du siehst sie. Entferne alle, um Empfehlungen auszuschalten.',
+    interestsHint:
+      'Wähle Themen für deinen Feed. Auch dein Profilort, Likes, gespeicherte Events und Zusagen beeinflussen die Reihenfolge. Deine Interessen sind privat. Entferne alle Themen, um die Personalisierung auszuschalten.',
     save: 'Änderungen speichern',
   },
   photo: {
@@ -353,8 +438,10 @@ const de: Dictionary = {
     addAvatar: 'Avatar hinzufügen',
     changePhoto: 'Foto ändern',
     addPhoto: 'Profilfoto hinzufügen',
-    remove: 'Foto entfernen',
-    resetCover: 'Titelbild zurücksetzen',
+    remove: 'Profilbild entfernen',
+    removeCover: 'Titelbild entfernen',
+    undo: 'Profilbild wiederherstellen',
+    resetCover: 'Standardbild verwenden',
     hint: 'Fotos sind nach dem Speichern öffentlich. Wähle ein JPG, PNG oder WebP bis 10 MB.',
     wrongFile: 'Wähle eine JPG-, PNG- oder WebP-Datei bis 10 MB.',
     tooLarge: 'Wähle ein Foto mit weniger als 32 Megapixeln.',
@@ -460,15 +547,14 @@ const de: Dictionary = {
     title: 'Moderation',
     queue: 'Moderations-Warteschlange',
     checking: 'Dein Zugriff wird geprüft…',
-    guest:
-      'Melde dich auf der Startseite mit einem Admin-Konto an und öffne diese Seite dann nochmal.',
+    guest: 'Melde dich hier mit deinem Iventz-Admin-Konto an.',
     goHome: 'Zu Iventz',
     notAdmin: 'Dein Konto hat keine Admin-Rolle.',
     loadFailed: 'Die Moderations-Warteschlange konnte nicht geladen werden.',
     open: 'Offene Meldungen',
     resolved: 'Erledigt',
     log: 'Protokoll',
-    preview: 'Lokale Vorschau. Beispiel-Meldungen, nichts wird gespeichert.',
+    unavailable: 'Die Moderation ist im Vorschaumodus nicht verfügbar.',
     sections: 'Bereiche der Moderation',
     noOpen: 'Keine offenen Meldungen',
     noResolved: 'Noch keine erledigten Meldungen',
@@ -645,11 +731,22 @@ const de: Dictionary = {
     signInAgain: 'Melde dich nochmal an, um ein Event zu teilen.',
     tooMany: 'Zu viele Prüfungen. Bitte versuch es in zehn Minuten nochmal.',
     badRequest: 'Prüfe den Link und die Event-Details und versuch es nochmal.',
+    badAnnouncement: 'Prüfe die Angaben und entferne Links und Kontaktdaten aus der Ankündigung.',
     notConfigured: 'Der Link-Import ist noch nicht eingerichtet.',
     checkFailed: 'Dieser Link konnte nicht geprüft werden. Bitte versuch es nochmal.',
   },
   add: {
     title: 'Event per Link hinzufügen',
+    restrictedTitle: 'Diese Luma-Seite ist eingeschränkt',
+    unavailableTitle: 'Luma-Seite nicht lesbar',
+    lumaUnavailable:
+      'Die Event-Details konnten nicht geladen werden. Versuche es erneut, nutze eine andere öffentliche Seite oder schreibe eine eigene Ankündigung.',
+    usePublicLink: 'Öffentlichen Link verwenden',
+    writeAnnouncement: 'Ankündigung ohne Link schreiben',
+    recheckLuma: 'Luma erneut prüfen',
+    announcement: 'Ankündigung aus der Community',
+    checkAnnouncement:
+      'Teile nur Angaben, die du veröffentlichen darfst. Du postest ohne Quellenlink als ',
     checkDetails: 'Event-Details prüfen',
     statuses: {
       ready: 'Bereit zum Teilen',
@@ -661,6 +758,8 @@ const de: Dictionary = {
     },
     addDetails: 'Details ergänzen',
     reasons: {
+      luma_restricted:
+        'Luma kennzeichnet diese Seite als privat, nur für Mitglieder oder von der Indexierung ausgeschlossen. Verwende eine öffentliche Ankündigung des Veranstalters oder schreibe eine eigene ohne Einladungslink.',
       unverified_source:
         'Du kannst jetzt den Text der Ankündigung oder einen Screenshot hinzufügen.',
       needs_input:
@@ -743,6 +842,10 @@ const de: Dictionary = {
     mySubmissions: 'Meine Einreichungen',
   },
   importInput: {
+    announcementHint:
+      'Schreibe in eigenen Worten und verwende nur öffentliche Angaben. Lass Links, private Adressen und persönliche Daten weg. Mit der Vorschau werden der ursprüngliche Link und die Notiz entfernt. Gib die Wiener Zeit an.',
+    announcementText: 'Ankündigung',
+    publicVenue: 'Öffentlicher Veranstaltungsort (optional)',
     calendarFile:
       'Wähle eine Kalenderdatei mit einem einzelnen Event oder füge den Text der Ankündigung ein.',
     imageFile: 'Wähle ein PNG-, JPEG- oder WebP-Bild bis 6 MB.',

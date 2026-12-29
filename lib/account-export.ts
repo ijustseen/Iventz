@@ -8,6 +8,8 @@ const columns = {
   comments: 'id,event_id,body,created',
   submissions: 'id,url,note,submitted,status,event_id,reason,draft,checked_at,candidates',
   reports: 'id,event_id,comment_id,reason,details,created,status',
+  event_edits: 'id,occurrence_id,revision,patch,explanation,status,created',
+  event_notices: 'id,occurrence_id,kind,fields,created,seen,reminder_at',
 }
 type Table = keyof typeof columns
 async function readRows(db: Database, table: Table, uid: string) {
@@ -30,9 +32,8 @@ export async function accountExport(db: Database) {
     error,
   } = await db.auth.getUser()
   if (error || !user) throw Error('Sign in again to request your data.')
-  const [profiles, reactions, comments, submissions, reports] = await Promise.all(
-    (Object.keys(columns) as Table[]).map((t) => readRows(db, t, user.id)),
-  )
+  const [profiles, reactions, comments, submissions, reports, edits, notifications] =
+    await Promise.all((Object.keys(columns) as Table[]).map((t) => readRows(db, t, user.id)))
   const {
     data: { session },
   } = await db.auth.getSession()
@@ -47,5 +48,7 @@ export async function accountExport(db: Database) {
     comments,
     submissions,
     reports,
+    edits,
+    notifications,
   }
 }

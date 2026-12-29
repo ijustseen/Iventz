@@ -6,6 +6,13 @@ import { dictionaries } from '../lib/i18n'
 const event = 'e957f71a-7bee-44cc-9cc8-6ee2cd903dc6'
 const session = '74d1451c-19fa-450b-a465-f337ab13837e'
 
+test('sign-in from moderation returns only to the exact local admin route', () => {
+  assert.equal(returnPath('/admin'), '/admin')
+  assert.equal(returnPath('/admin?code=hidden&next=https://example.org'), '/admin')
+  for (const invalid of ['/admin/other', '/administrator', '//admin', 'https://example.org/admin'])
+    assert.equal(returnPath(invalid), '/')
+})
+
 test('settings sign-in restores only known sections without private parameters', () => {
   assert.equal(returnPath('/settings'), '/settings')
   assert.equal(returnPath('/settings?section=account&code=x'), '/settings?section=account')

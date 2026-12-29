@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import type { Submission } from '../lib/model'
+import { prepareAnnouncement } from '../lib/import/universal'
 
 test('link imports require a server and user, preserve the sharer and recheck duplicate submissions under a lock', async (t) => {
   const db = new PGlite()
@@ -182,6 +183,74 @@ test('link imports require a server and user, preserve the sharer and recheck du
   assert.deepEqual((await db.query("select author from events where city='Salzburg'")).rows, [
     { author: 'Mira Novak' },
   ])
+  const invite = 'https://luma.com/unlisted-demo'
+  const restricted = await rpc('start', invite)
+  const id = restricted.item.id
+  await rpc('finish', null, id, { reason: 'luma_restricted' })
+  assert.equal((await rpc('supplement', invite)).process, true)
+  await rpc('finish', null, id, { reason: 'luma_restricted' })
+  const fields = {
+    title: 'AI workshop',
+    venue: 'Linz',
+    city: 'Linz',
+    organizer: 'Makers',
+    start: '2099-05-20T12:00',
+    end: '',
+    due: '2099-05-10T10:00',
+    kind: 'registration' as const,
+    price: 0,
+  }
+  const summary = 'Try out computer vision with a local group.'
+  const announce = prepareAnnouncement(fields, summary, [], Date.now())!
+  assert.equal(announce.draft?.summary, summary)
+  assert.equal(announce.draft?.method, 'local')
+  assert.equal(prepareAnnouncement(fields, 'Join at ' + invite, [], Date.now()), null)
+  assert.equal(
+    prepareAnnouncement({ ...fields, organizer: 'lu.ma/secret' }, summary, [], Date.now()),
+    null,
+  )
+  await db.exec(`set test.uid='${b}'`)
+  await assert.rejects(rpc('announce', null, id, announce))
+  await db.exec(`set test.uid='${a}'`)
+  await assert.rejects(rpc('announce', null, first.item.id, announce))
+  for (const leak of [
+    { source: invite },
+    { sources: [invite] },
+    { slots: [{ ...announce.draft!.slots[0], due_source: invite }] },
+  ])
+    await assert.rejects(
+      rpc('announce', null, id, { draft: { ...announce.draft, ...leak } }),
+      /Unexpected announcement source/,
+    )
+  const withoutLink = await rpc('announce', null, id, announce)
+  assert.equal(withoutLink.item.status, 'ready')
+  assert.equal(withoutLink.item.url, null)
+  assert.equal(withoutLink.item.note, '')
+  assert.ok(!JSON.stringify(withoutLink.item).includes(invite))
+  const edited = await rpc('announce', null, id, {
+    draft: { ...announce.draft, summary: 'Updated public description.' },
+  })
+  assert.equal(edited.item.status, 'ready')
+  const publication = await rpc('share', null, id)
+  assert.equal(publication.item.status, 'published')
+  assert.equal((await rpc('share', null, id)).item.event_id, publication.item.event_id)
+  await assert.rejects(rpc('announce', null, id, announce))
+  await db.exec('set role anon')
+  const publicRow = await db.query(
+    'select author,source,sources,note,summary,due_source from events join occurrences on event_id=events.id where events.id=$1',
+    [publication.item.event_id],
+  )
+  assert.deepEqual(publicRow.rows, [
+    {
+      author: 'Mira Novak',
+      source: null,
+      sources: [],
+      note: '',
+      summary: 'Updated public description.',
+      due_source: null,
+    },
+  ])
+  await db.exec('set role authenticated')
   const calendar = await rpc('start', 'https://luma.com/club')
   await rpc('finish', null, calendar.item.id, { reason: 'multiple_events' })
   assert.equal((await rpc('start', calendar.item.url)).process, false)

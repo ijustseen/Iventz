@@ -344,3 +344,109 @@ test("hidden content stays restorable after the reporter leaves and after newer 
     true,
   );
 });
+
+test("post changes are versioned, private until accepted and notify saved plans only", async (t) => {
+  const { db, one, as, rows } = await setup(t);
+  await db.exec(`update events set author_key=(select public_id from profiles where user_id='${alice}') where id='${event}';
+    insert into reactions values ('${bob}','${slot}','save'),('${bob}','${slot}','going'),('${admin}','${slot}','like')`);
+  const mutate = (action: string, patch = {}, revision = 0, edit?: string) =>
+    one(
+      `select change_event('${slot}',${revision},'${action}','${JSON.stringify(patch)}','Organizer confirmed it',${edit ? "'" + edit + "'" : "null"})`,
+    );
+  const inbox = (read?: string) =>
+    one<{
+      pending: { id: string; original: { city: string } }[];
+      notices: { id: string; kind: string; seen: boolean }[];
+    }>(`select event_inbox(${read ? "array['" + read + "'::uuid]" : ""})`);
+  await as(null);
+  await assert.rejects(mutate("edit", { city: "Paris" }), /permission denied/);
+  await assert.rejects(inbox(), /permission denied/);
+  await as(bob);
+  await assert.rejects(mutate("edit", { city: "Paris" }), /not_allowed/);
+  await assert.rejects(mutate("suggest", { note: "oops" }), /invalid_change/);
+  await assert.rejects(
+    mutate("suggest", { author_key: admin }),
+    /invalid_change/,
+  );
+  await assert.rejects(mutate("suggest", { start: "bad" }), /invalid_change/);
+  await assert.rejects(
+    mutate("suggest", { due: "2040-01-01T00:00:00Z" }),
+    /invalid_change/,
+  );
+  await assert.rejects(mutate("suggest", { city: "Linz" }), /no_change/);
+  await mutate("suggest", { city: "Vienna" });
+  await assert.rejects(mutate("suggest", { city: "Paris" }), /already_pending/);
+  await assert.rejects(one("select pending_edits(true)"), /not_allowed/);
+  assert.equal((await inbox()).pending.length, 0);
+  await as(alice);
+  assert.equal(await one("select city from events"), "Linz");
+  assert.equal((await rows("select * from event_edits")).length, 0);
+  const [pending] = (await inbox()).pending;
+  assert.equal(pending.original.city, "Linz");
+  await as(bob);
+  await assert.rejects(mutate("accept", {}, 0, pending.id), /not_allowed/);
+  await as(alice);
+  await mutate("accept", { city: "Forged" }, 0, pending.id);
+  assert.equal(await one("select city from events"), "Vienna");
+  await assert.rejects(mutate("edit", { note: "stale" }), /stale_revision/);
+  await mutate("edit", { note: "Bring a laptop" }, 1);
+  await mutate("edit", { status: "cancelled" }, 2);
+  await as(admin);
+  assert.equal((await inbox()).notices.length, 0);
+  await as(bob);
+  const notices = (await inbox()).notices;
+  assert.deepEqual(notices.map((n) => n.kind).sort(), [
+    "accepted",
+    "cancelled",
+    "changed",
+  ]);
+  await as(alice);
+  await inbox(notices[0].id);
+  await as(bob);
+  assert.ok((await inbox()).notices.every((n) => !n.seen));
+  assert.equal(
+    (await inbox(notices[0].id)).notices.filter((n) => n.seen).length,
+    1,
+  );
+  await assert.rejects(
+    rows("update event_notices set seen=true"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    rows("update events set visible=true"),
+    /permission denied/,
+  );
+  await mutate("suggest", { venue: "Campus" }, 3);
+  await as(admin);
+  const queue = await one<{ id: string }[]>("select pending_edits(true)");
+  await mutate("decline", {}, 3, queue[0].id);
+  await as(bob);
+  assert.ok((await inbox()).notices.some((n) => n.kind === "declined"));
+  await mutate("suggest", { venue: "Campus" }, 3);
+  await as(alice);
+  await mutate(
+    "edit",
+    {
+      status: "scheduled",
+      kind: "application",
+      due: new Date(Date.now() + 3600000).toISOString(),
+    },
+    3,
+  );
+  await as(bob);
+  assert.ok((await inbox()).notices.some((n) => n.kind === "superseded"));
+  const reminders = (await inbox()).notices.filter(
+    (n) => n.kind === "deadline",
+  );
+  assert.equal(reminders.length, 1);
+  assert.ok(
+    (await inbox(reminders[0].id)).notices.find((n) => n.kind === "deadline")
+      ?.seen,
+  );
+  await rows("delete from reactions");
+  assert.ok(!(await inbox()).notices.some((n) => n.kind === "deadline"));
+  await db.exec("reset role; update events set visible=false");
+  await as(bob);
+  assert.equal((await inbox()).notices.length, 0);
+  await assert.rejects(mutate("suggest", { city: "Madrid" }, 4), /unavailable/);
+});

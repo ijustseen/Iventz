@@ -6,6 +6,7 @@ import type { Account } from '@/lib/account'
 import { PhotoEditor, PhotoCropper, type Selection } from './profile-media'
 import type { Edits } from '@/lib/profile-media'
 import { topicName } from '@/lib/i18n'
+import { interestNames } from '@/lib/recommendations'
 import { useI18n } from './i18n'
 
 type Props = { account: Account; close: () => void }
@@ -47,7 +48,13 @@ export function Modal({
   )
 }
 
-export function Login({ account, close }: Props) {
+export function Login({
+  account,
+  close,
+}: {
+  account: Pick<Account, 'logged' | 'db'> & Partial<Pick<Account, 'demo' | 'error'>>
+  close: () => void
+}) {
   const { t } = useI18n()
   const x = t.login
   const [email, set] = useState('')
@@ -159,7 +166,7 @@ export function Login({ account, close }: Props) {
           <button
             className="primary"
             onClick={() => {
-              if (account.demo()) close()
+              if (account.demo?.()) close()
             }}
           >
             {x.tryDemo} <ArrowRight />
@@ -167,9 +174,11 @@ export function Login({ account, close }: Props) {
           {account.error && <p role="alert">{account.error}</p>}
         </>
       )}
-      <button className="link" onClick={close}>
-        {x.browse}
-      </button>
+      {account.demo && (
+        <button className="link" onClick={close}>
+          {x.browse}
+        </button>
+      )}
     </Modal>
   )
 }
@@ -178,14 +187,15 @@ export function ProfileDialog({
   close,
   saved,
   topics,
-}: Props & { saved: () => void; topics: string[] }) {
+  interestsOnly = false,
+}: Props & { saved: () => void; topics: string[]; interestsOnly?: boolean }) {
   const { t } = useI18n()
   const x = t.profileEdit
   const { profile } = account
   const [name, rename] = useState(profile.alias)
   const [city, setCity] = useState(profile.city)
   const [bio, setBio] = useState(profile.bio)
-  const [interests, set] = useState(profile.interests)
+  const [interests, set] = useState(() => interestNames(profile.interests))
   const [edits, setEdits] = useState<Edits>({})
   const [selection, pick] = useState<Selection>()
   if (selection)
@@ -198,7 +208,11 @@ export function ProfileDialog({
         <PhotoCropper
           selection={selection}
           apply={(value) => {
-            setEdits({ ...edits, [selection.kind]: value })
+            setEdits({
+              ...edits,
+              [selection.kind]: value,
+              ...(selection.kind === 'cover' ? { cover_hidden: false } : {}),
+            })
             pick(undefined)
           }}
           cancel={() => pick(undefined)}
@@ -206,7 +220,7 @@ export function ProfileDialog({
       </Modal>
     )
   return (
-    <Modal key="edit" title={x.title} close={close}>
+    <Modal key="edit" title={interestsOnly ? x.interests : x.title} close={close}>
       <form
         className="stack"
         onSubmit={async (e) => {
@@ -218,37 +232,52 @@ export function ProfileDialog({
             saved()
         }}
       >
-        <PhotoEditor name={name} profile={profile} edits={edits} change={setEdits} pick={pick} />
-        <label>
-          {x.name}
-          <input value={name} onChange={(e) => rename(e.target.value)} maxLength={40} required />
-        </label>
-        <label>
-          {x.city}
-          <input
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            maxLength={80}
-            placeholder={x.cityPlaceholder}
-          />
-        </label>
-        <label>
-          {x.bio}
-          <textarea
-            rows={3}
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            maxLength={240}
-            placeholder={x.bioPlaceholder}
-          />
-        </label>
-        <p className="helper">{x.publicHint}</p>
+        {!interestsOnly && (
+          <>
+            <PhotoEditor
+              name={name}
+              profile={profile}
+              edits={edits}
+              change={setEdits}
+              pick={pick}
+            />
+            <label>
+              {x.name}
+              <input
+                value={name}
+                onChange={(e) => rename(e.target.value)}
+                maxLength={40}
+                required
+              />
+            </label>
+            <label>
+              {x.city}
+              <input
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                maxLength={80}
+                placeholder={x.cityPlaceholder}
+              />
+            </label>
+            <label>
+              {x.bio}
+              <textarea
+                rows={3}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                maxLength={240}
+                placeholder={x.bioPlaceholder}
+              />
+            </label>
+            <p className="helper">{x.publicHint}</p>
+          </>
+        )}
         <div>
-          <h3>{x.interests}</h3>
+          {!interestsOnly && <h3>{x.interests}</h3>}
           <p className="helper mt-1">{x.interestsHint}</p>
         </div>
         <div className="chips">
-          {topics.map((topic) => (
+          {interestNames(topics).map((topic) => (
             <button
               type="button"
               key={topic}
@@ -265,6 +294,11 @@ export function ProfileDialog({
             </button>
           ))}
         </div>
+        {interestsOnly && interests.length > 0 && (
+          <button className="link" type="button" onClick={() => set([])}>
+            {t.feed.clearInterests}
+          </button>
+        )}
         <button className="primary" disabled={!name.trim() || account.busy}>
           {account.busy ? t.common.saving : x.save}
         </button>

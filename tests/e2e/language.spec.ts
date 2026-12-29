@@ -13,7 +13,7 @@ test('switching to German translates the interface and is remembered', async ({ 
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
   await expect(nav.getByRole('button', { name: 'Kalender' })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang', 'de')
-  await expect(page).toHaveTitle('Events in Linz und ganz Österreich | Iventz')
+  await expect(page).toHaveTitle('Events vor Ort und online finden | Iventz')
   await expect(footer(page).getByRole('link', { name: 'Datenschutzerklärung' })).toBeVisible()
   // Event titles and notes stay in their original language.
   await expect(page.getByRole('heading', { name: 'Computer Vision Lab' })).toBeVisible()

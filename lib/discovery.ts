@@ -1,4 +1,4 @@
-import { active, type Choice, type Listing } from './model'
+import { active, eventLocation, type Choice, type Listing } from './model'
 
 // Keep the public URL independent of the current account, filters and calendar.
 export function slug(value: string) {
@@ -44,7 +44,7 @@ export const cityPath = (name: string) => '/events/in/' + encodeURIComponent(cit
 export function eventCities(events: Listing[], now: number) {
   const cities = new Map<string, string>()
   for (const event of events) {
-    const key = citySlug(event.city)
+    const key = citySlug(eventLocation(event))
     if (key && !cities.has(key) && event.slots.some((slot) => active(slot, now)))
       cities.set(key, event.city.trim())
   }
@@ -53,7 +53,6 @@ export function eventCities(events: Listing[], now: number) {
 
 export const cityTitle = (city: string) => `Upcoming events in ${city} · Iventz`
 
-const remote = /^(online|virtual|remote|webinar|livestream|live stream)$/i
 const unknown = /^(tba|tbd|unknown|to be announced)$/i
 const austria =
   /^(linz|wels|steyr|leonding|traun|hagenberg|vienna|wien|graz|salzburg|innsbruck|klagenfurt|villach|dornbirn|bregenz|st\.? p[oö]lten|krems|eisenstadt)$/i
@@ -64,7 +63,7 @@ export const eventImagePath = (choice: Choice) => eventPath(choice) + '/opengrap
 export function eventSchemaData({ event, slot }: Choice, origin: string) {
   const venue = event.venue.trim()
   const city = event.city.trim()
-  const online = remote.test(city) || remote.test(venue)
+  const online = eventLocation(event) === 'Online'
   if (
     event.origin !== 'community' ||
     unknown.test(venue) ||

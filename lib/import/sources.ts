@@ -9,6 +9,7 @@ type Adapted = {
   // The page is a calendar. Its events have pages of their own.
   list?: boolean
   restricted?: boolean
+  cityOnly?: boolean
 }
 type Adapter = {
   hosts: RegExp
@@ -43,53 +44,55 @@ const luma: Adapter = {
     }
     const address = record(state.geo_address_info)
     const host = record(data.calendar)
-    const events = found.length
-      ? found
-      : text(state.name)
-        ? [
-            {
-              '@type': 'Event',
-              name: state.name,
-              startDate: state.start_at,
-              endDate: state.end_at,
-              location: {
-                name: address.address,
-                address: {
-                  addressLocality: address.city,
-                  streetAddress: address.address,
-                },
-              },
-              organizer: host.is_personal ? '' : host.name,
-              isAccessibleForFree: record(data.ticket_info).is_free,
-            },
-          ]
-        : []
+    if (found.length > 1) return { events: found, list: true }
+    if (!found.length && !text(state.name)) return { events: [] }
+    const event = found[0] ?? {}
+    const offers = list(event.offers).map((offer) => ({
+      ...record(offer),
+      priceCurrency: text(record(offer).priceCurrency).toUpperCase(),
+    }))
+    const place = record(list(event.location).find((l) => record(l).address))
+    const area = record(place.address)
+    const online =
+      state.location_type === 'online' ||
+      /(?:^|\/)OnlineEventAttendanceMode$/.test(text(event.eventAttendanceMode))
+    const hidden = address.mode === 'obfuscated' || state.geo_address_visibility === 'guests-only'
+    // Only use a public locality for an obscured location, never the street or coordinates.
+    const city = online
+      ? 'Online'
+      : text(area.addressLocality) || (hidden ? '' : text(address.city))
+    const venue = online
+      ? 'Online'
+      : text(place.name) || text(area.streetAddress) || text(address.address)
+    const cityOnly =
+      !online &&
+      (hidden ||
+        (!!city && (!venue || venue.split(',')[0].trim().toLowerCase() === city.toLowerCase())))
+    const hosts = list(event.organizer)
+    const teams = hosts.filter((h) => record(h)['@type'] === 'Organization')
     return {
-      events: events.map((event) => {
-        const offers = list(event.offers).map((offer) => ({
-          ...record(offer),
-          priceCurrency: text(record(offer).priceCurrency).toUpperCase(),
-        }))
-        const place = record(list(event.location).find((l) => record(l).address))
-        const area = record(place.address)
-        const city = text(area.addressLocality)
-        // Before registration Luma can show only the city instead of the address.
-        const vague =
-          address.mode === 'obfuscated' ||
-          text(place.name).split(',')[0].toLowerCase() === city.toLowerCase()
-        const hosts = list(event.organizer)
-        const teams = hosts.filter((h) => record(h)['@type'] === 'Organization')
-        return {
+      cityOnly,
+      events: [
+        {
           ...event,
+          name: text(event.name) || state.name,
+          startDate: text(event.startDate) || state.start_at,
+          endDate: text(event.endDate) || state.end_at,
           offers,
-          organizer: teams.length ? teams : hosts,
-          location: vague ? { address: { addressLocality: city } } : place,
+          organizer: teams.length
+            ? teams
+            : hosts.length
+              ? hosts
+              : host.is_personal
+                ? ''
+                : host.name,
+          location: { name: cityOnly ? '' : venue, address: { addressLocality: city } },
           // Free tickets have a zero price in the currency of the calendar.
           isAccessibleForFree: offers.length
             ? offers.every((offer) => Number(record(offer).price ?? NaN) === 0)
-            : event.isAccessibleForFree,
-        }
-      }),
+            : (event.isAccessibleForFree ?? record(data.ticket_info).is_free),
+        },
+      ],
     }
   },
 }

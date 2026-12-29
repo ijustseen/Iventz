@@ -38,7 +38,6 @@ a {
 }
 button,
 .link,
-.moderation-link,
 .brand,
 .search,
 .url {
@@ -190,15 +189,59 @@ nav button[aria-current]:after {
   right: 0;
   border-bottom: 3px solid var(--brand);
 }
-.location {
+.nav-wrap .add {
   margin-left: auto;
-  max-width: 15ch;
-  overflow-wrap: anywhere;
+}
+.feed-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  max-width: 100%;
+}
+.location-picker {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 5px;
+  max-width: min(100%, 15rem);
+  color: var(--brand);
+}
+.location-picker svg {
+  position: absolute;
+  pointer-events: none;
+  left: 12px;
+}
+.location-picker svg:last-child {
+  left: auto;
+  right: 10px;
   color: var(--soft);
+}
+.location-picker select {
+  appearance: none;
+  padding: 6px 34px 6px 36px;
+  border-radius: 100px;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  min-height: 36px;
+  cursor: pointer;
+}
+.location-picker select:hover {
+  border-color: var(--brand);
+}
+.tune-feed {
+  min-height: 36px;
+  color: var(--brand);
   font-size: 13px;
+}
+.feed-reason {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--brand);
+  margin-bottom: 12px;
+  font-weight: 530;
 }
 .user {
   font-weight: 600;
@@ -282,6 +325,10 @@ footer {
 .feed-heading {
   justify-content: space-between;
   margin-bottom: 18px;
+}
+.feed-heading .city-links {
+  width: 100%;
+  margin-top: 4px;
 }
 .city-links,
 .session-links {
@@ -1187,12 +1234,6 @@ body:has(dialog[open]) {
   }
   .brand {
     margin-right: 0;
-  }
-  .location {
-    display: none;
-  }
-  .add {
-    margin-left: auto;
   }
   .feature {
     grid-template-columns: 25% minmax(0, 1fr);
@@ -2380,9 +2421,20 @@ button:is(.report-post, .report-comment) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.moderation-link {
-  align-self: flex-start;
-  margin: 12px 0 0;
+.blank-cover {
+  background: var(--wash);
+}
+.no-cover .profile-portrait {
+  height: auto;
+  padding-top: 18px;
+}
+.no-cover .profile-portrait .avatar {
+  margin-top: 0;
+}
+.remove-photos button {
+  color: var(--brand);
+  font-weight: 570;
+  font-size: 13px;
 }
 .moderation {
   width: min(760px, 100% - 32px);
@@ -2730,14 +2782,6 @@ a.setting-row {
 .mini-content > span i:last-child {
   width: 54%;
 }
-@media (max-width: 965px) {
-  .location {
-    display: none;
-  }
-  .add {
-    margin-left: auto;
-  }
-}
 @media (max-width: 780px) {
   .nav-wrap:not(.settings-bar) .add span {
     display: none;
@@ -2814,5 +2858,202 @@ a.setting-row {
   }
   .settings-card {
     padding: 16px;
+  }
+}
+
+/* Post corrections and the member inbox */
+.bell-button {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  color: var(--soft);
+  border-radius: 50%;
+}
+.bell-button:hover {
+  color: var(--brand);
+  background: var(--tint);
+}
+.bell-count {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  background: var(--brand);
+  color: var(--on);
+  border: 2px solid var(--paper);
+  border-radius: 20px;
+  min-width: 20px;
+  padding: 1px 4px;
+  font-size: 10px;
+  font-weight: 720;
+  text-align: center;
+}
+.post-attribution {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.change-post {
+  margin-left: auto;
+  display: inline-flex;
+  min-height: 32px;
+  color: var(--soft);
+  font-size: 12px;
+  gap: 5px;
+}
+.post-attribution:has(.change-post) {
+  margin-top: 6px;
+}
+.post-attribution:has(.change-post) .credit {
+  margin-top: 0;
+}
+.change-post:hover {
+  color: var(--brand);
+}
+dialog:has(.change-context),
+dialog:has(.notice-list) {
+  width: min(590px, 94vw);
+  max-height: 90dvh;
+}
+.change-form h3,
+.change-actions,
+.empty-inbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.change-form h3 {
+  font-size: 15px;
+  margin-top: 5px;
+}
+.change-form h3 svg,
+.notice a > svg:first-child,
+.empty-inbox svg {
+  color: var(--brand);
+}
+.change-context,
+.review-reason {
+  overflow-wrap: anywhere;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--wash);
+}
+.change-context small {
+  display: block;
+  color: var(--soft);
+  margin-top: 3px;
+  font-size: 13px;
+}
+.edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.change-form [role='alert'],
+.review-card [role='alert'] {
+  color: var(--warn);
+}
+.change-list > div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.change-list dt {
+  font-size: 12px;
+  color: var(--soft);
+  font-weight: 600;
+}
+.change-list dd {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.change-list del {
+  color: var(--soft);
+}
+.change-list ins {
+  color: var(--brand);
+  text-decoration: none;
+  font-weight: 560;
+}
+.change-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.empty-inbox {
+  justify-content: center;
+  padding: 18px 0;
+}
+.mark-all {
+  align-self: flex-end;
+}
+.notice-list {
+  display: grid;
+  gap: 8px;
+}
+.notice,
+.review-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.notice.unread {
+  background: var(--tint);
+  border-color: transparent;
+}
+.notice > a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+}
+.notice > a > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.notice small {
+  font-weight: 610;
+  color: var(--brand);
+  font-size: 13px;
+}
+.notice time,
+.notice span {
+  font-size: 12px;
+  color: var(--soft);
+}
+.notice button {
+  margin: 0 0 12px 44px;
+  min-height: 28px;
+}
+.review-card {
+  padding: 16px;
+  gap: 10px;
+}
+.review-card > a {
+  align-self: flex-start;
+}
+.review-reason {
+  white-space: pre-wrap;
+}
+@media (max-width: 540px) {
+  .edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .change-actions > * {
+    flex-grow: 1;
+  }
+  .change-form input[type='datetime-local'] {
+    min-height: 44px;
+  }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .nav-wrap:not(.settings-bar) {
+    gap: 12px;
+    padding-inline: 14px;
   }
 }

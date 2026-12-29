@@ -12,6 +12,7 @@ export type Source = Omit<ImportDraft, 'method' | 'summary' | 'tags' | 'type' | 
   aliases: string[]
   conflict: boolean
 }
+type FeedSource = Source & { source: string }
 const host = 'www.linztermine.at'
 const maxBytes = 12 * 1024 * 1024
 const parser = new XMLParser({
@@ -66,15 +67,16 @@ export function readLinz(bytes: Uint8Array) {
   const root = parser.parse(xml)
   const records: Raw[] = (root.events ?? root.eventExport)?.event
   if (!Array.isArray(records) || !records.length) throw Error('Unexpected feed')
-  const result = new Map<string, Source>()
+  const result = new Map<string, FeedSource>()
   for (const raw of records) {
     const key = raw['@id']
     if (!/^[0-9]{1,12}$/.test(key)) continue
     const source = `https://www.linztermine.at/event/${key}`
     const title = plain(raw.title),
       venue = plain(raw.location)
-    const row: Source = result.get(source) ?? {
+    const row: FeedSource = result.get(source) ?? {
       source,
+      city: 'Linz',
       title,
       venue,
       body: plain(raw.description).slice(0, 6000),
@@ -174,7 +176,7 @@ async function download(day: string) {
   })
 }
 
-let cache: { day: string; expires: number; data: Promise<Source[]> } | undefined
+let cache: { day: string; expires: number; data: Promise<FeedSource[]> } | undefined
 export function loadLinz(now = Date.now()) {
   const day = dayKey(new Date(now))
   if (cache?.day === day && cache.expires > now) return cache.data

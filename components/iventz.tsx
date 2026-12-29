@@ -3,8 +3,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, CalendarDays, Compass, MapPin, Plus, Search, Settings, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  CalendarDays,
+  ChevronDown,
+  Compass,
+  MapPin,
+  Plus,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react'
 import { useAccount } from '@/lib/account'
+import { rankFeed } from '@/lib/recommendations'
+import { topicName } from '@/lib/i18n'
 import { rememberFeed } from '@/lib/preferences'
 import { eventTitle } from '@/lib/share'
 import {
@@ -32,6 +45,9 @@ import { photoSrc } from '@/lib/profile-media'
 import {
   dayKey,
   emptyFilters,
+  eventLocation,
+  locationKey,
+  locationOptions,
   plans,
   search,
   topics,
@@ -48,6 +64,8 @@ import { Post, SearchResult, type Actions } from './post'
 import { Calendar, Sidebar } from './calendar'
 import SearchPanel from './search'
 import { Login, ProfileDialog } from './dialogs'
+import { Notifications } from './notifications'
+import { ChangeDialog } from './changes'
 import { AddDialog } from './submission'
 import ProfilePage, { ProfileSkeleton } from './profile'
 import { CalendarSkeleton, SidebarSkeleton } from './skeletons'
@@ -59,12 +77,62 @@ type Props = {
   initialLatest?: boolean
   siteOrigin?: string
 }
-type Dialog = 'login' | 'profile' | 'add' | null
+type Dialog = 'login' | 'profile' | 'interests' | 'add' | null
 const tabs = [
   ['feed', Compass],
   ['search', Search],
   ['calendar', CalendarDays],
 ] as const
+
+function FeedPosts({
+  choices,
+  events,
+  actions,
+  latest,
+  count,
+  filtered,
+}: {
+  choices: Choice[]
+  events: Listing[]
+  actions: Actions
+  latest: boolean
+  count: number
+  filtered: boolean
+}) {
+  const { t } = useI18n()
+  const { profile } = actions.account
+  // Capture reactions on entering the feed so a click never moves the post being read.
+  const [flags] = useState(profile.flags)
+  const { city, interests } = profile
+  const ranked = useMemo(
+    () =>
+      rankFeed(
+        choices,
+        events,
+        actions.now,
+        { city: filtered ? '' : city, interests, flags },
+        latest,
+      ),
+    [choices, events, actions.now, filtered, city, interests, flags, latest],
+  )
+  return ranked
+    .slice(0, count)
+    .map(({ choice, reason }) => (
+      <Post
+        key={choice.event.id}
+        choice={choice}
+        actions={actions}
+        reason={
+          reason &&
+          t.feed.reasons[reason.kind](
+            reason.kind === 'interest' || reason.kind === 'topic'
+              ? topicName(reason.value, t)
+              : reason.value,
+          )
+        }
+      />
+    ))
+}
 
 // A shared link is server-rendered with one post. Leaving it must load the
 // destination's data instead of changing the URL over the same single post.
@@ -74,7 +142,7 @@ export function SinglePost(props: Props) {
 }
 
 export default function Iventz({
-  events,
+  events: catalog,
   activity,
   now,
   initialLatest = false,
@@ -82,10 +150,23 @@ export default function Iventz({
   detailRouter,
 }: Props & { detailRouter?: ReturnType<typeof useRouter> }) {
   const { locale, t } = useI18n()
-  const account = useAccount(events, activity, detailRouter ? now : undefined)
+  const account = useAccount(catalog, activity, detailRouter ? now : undefined)
+  const events = useMemo(
+    () =>
+      account.modified ? catalog.map((event) => account.modified?.[event.id] ?? event) : catalog,
+    [catalog, account.modified],
+  )
+  const [editing, setEditing] = useState<Choice>()
   const params = useSearchParams()
   const path = usePathname() ?? '/'
   const cities = useMemo(() => eventCities(events, now), [events, now])
+  const topicLinks = useMemo(
+    () =>
+      topicListings(events, now)
+        .filter((item) => !item.city)
+        .slice(0, 6),
+    [events, now],
+  )
   const scope = useMemo(() => listingAt(events, now, path), [events, now, path])
   const direct =
     path.startsWith('/events/') && !scope ? eventBySlug(events, path.split('/').pop()!) : undefined
@@ -107,18 +188,23 @@ export default function Iventz({
   const [message, notify] = useState('')
   const today = dayKey(new Date(now))
   const choices = useMemo(() => search(events, emptyFilters, now), [events, now])
-  const currentFilters = useMemo(
+  const places = useMemo(() => locationOptions(choices), [choices])
+  const requestedCity = scope?.city || params.get('city')?.trim().slice(0, 90) || 'All'
+  const city =
+    places.find((place) => locationKey(place) === locationKey(requestedCity)) ?? requestedCity
+  const feed = useMemo(
     () =>
-      scope
-        ? { ...filters, city: scope.city ?? filters.city, topic: scope.topic ?? filters.topic }
-        : filters,
-    [scope, filters],
+      city === 'All'
+        ? choices
+        : choices.filter(({ event }) => locationKey(eventLocation(event)) === locationKey(city)),
+    [choices, city],
+  )
+  const currentFilters = useMemo(
+    () => ({ ...filters, city, topic: scope?.topic ?? filters.topic }),
+    [scope, filters, city],
   )
   const results = useMemo(
-    () =>
-      view === 'search' && currentFilters !== emptyFilters
-        ? search(events, currentFilters, now)
-        : choices,
+    () => (view === 'search' ? search(events, currentFilters, now) : choices),
     [events, currentFilters, now, choices, view],
   )
   const { profile, logged, restoring, failed } = account
@@ -129,19 +215,6 @@ export default function Iventz({
     [events, profile.flags, logged, account.schedule],
   )
   const interests = profile.interests
-  const feed = useMemo(() => {
-    const score = (item: Choice) => Number(interests.includes(item.event.topic))
-    return [...choices].sort((a, b) => {
-      if (latest) return Date.parse(b.event.published) - Date.parse(a.event.published)
-      return (
-        score(b) - score(a) ||
-        Number(a.event.origin === 'linz') - Number(b.event.origin === 'linz') ||
-        (a.event.origin === 'demo' && b.event.origin === 'demo'
-          ? events.indexOf(a.event) - events.indexOf(b.event)
-          : 0)
-      )
-    })
-  }, [choices, latest, events, interests])
   const requestedEvent = path === '/' ? params.get('event') : null
   const featured =
     direct?.event ?? (requestedEvent ? events.find((e) => e.id === requestedEvent) : undefined)
@@ -180,8 +253,8 @@ export default function Iventz({
   const visible = view === 'search' ? results : feed
   const guestChoices =
     !logged && detailRouter && account.schedule
-      ? search(account.schedule, emptyFilters, now)
-      : choices
+      ? search(account.schedule, { ...emptyFilters, city }, now)
+      : feed
   const guestItems: Plan[] = guestChoices.map((c) => ({
     ...c,
     date: c.slot.start,
@@ -193,8 +266,13 @@ export default function Iventz({
     const t = setTimeout(() => notify(''), 3200)
     return () => clearTimeout(t)
   }, [message])
-  function navigate(path: string, replace = false) {
-    const url = '/' + path
+  function navigate(path: string, replace = false, place = city) {
+    const [route, query] = path.split('?')
+    const target = new URLSearchParams(query)
+    if (place !== 'All' && !route.startsWith('events/in/') && !route.startsWith('events/topic/'))
+      target.set('city', place)
+    else target.delete('city')
+    const url = '/' + route + (target.size ? '?' + target.toString() : '')
     if (detailRouter) {
       if (replace) detailRouter.replace(url)
       else detailRouter.push(url)
@@ -246,23 +324,26 @@ export default function Iventz({
     navigate('?' + q.toString(), !!featured)
   }
   function update(f: Filters) {
-    if (
-      scope &&
-      ((scope.city && f.city !== scope.city) || (scope.topic && f.topic !== scope.topic))
-    )
-      navigate('?view=search')
+    if (f.city !== city || (scope?.topic && f.topic !== scope.topic))
+      navigate('?view=search', false, f.city)
     setFilters(f)
     limit(8)
   }
   function go(day?: string) {
     if (!logged) {
       if (detailRouter) return navigate('?view=search' + (day ? '&day=' + day : ''))
-      update({ ...emptyFilters, date: day ?? '', until: day ?? '' })
+      setFilters({ ...emptyFilters, date: day ?? '', until: day ?? '' })
       tab('search')
     } else navigate('?view=calendar' + (day ? '&day=' + day : ''))
   }
   const actions: Actions = {
     account,
+    edit: (choice) => {
+      if (gate()) {
+        account.setError('')
+        setEditing(choice)
+      }
+    },
     now,
     gate,
     open,
@@ -303,9 +384,32 @@ export default function Iventz({
       />
     )
   const reset = () => {
-    update(emptyFilters)
+    setFilters(emptyFilters)
     tab('search')
   }
+  const locationPicker = (
+    <div className="location-picker">
+      <MapPin aria-hidden="true" />
+      <select
+        aria-label={t.search.location}
+        value={city}
+        onChange={(e) => {
+          const place = e.target.value
+          if (view === 'search') update({ ...currentFilters, city: place })
+          else navigate('', false, place)
+        }}
+      >
+        <option value="All">{t.feed.allPlaces}</option>
+        {city !== 'All' && !places.includes(city) && <option value={city}>{city}</option>}
+        {places.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <ChevronDown aria-hidden="true" />
+    </div>
+  )
   return (
     <>
       {structured && (
@@ -329,10 +433,6 @@ export default function Iventz({
               </button>
             ))}
           </nav>
-          <span className="location">
-            <MapPin />
-            {scope?.city || featured?.city || 'Linz'}
-          </span>
           <button
             className="primary add"
             aria-label={t.common.addEvent}
@@ -342,6 +442,7 @@ export default function Iventz({
             <Plus />
             <span>{t.common.addEvent}</span>
           </button>
+          {logged && <Notifications key={account.sessionKey} account={account} events={events} />}
           <Link
             className="settings-link"
             prefetch={false}
@@ -475,6 +576,7 @@ export default function Iventz({
           <>
             {view === 'search' ? (
               <SearchPanel
+                locationPicker={locationPicker}
                 filters={currentFilters}
                 set={update}
                 today={today}
@@ -512,7 +614,16 @@ export default function Iventz({
                     {t.feed.latest}
                   </button>
                 </div>
-                {(cities.length > 0 || topicListings(events, now).length > 0) && (
+                <div className="feed-controls">
+                  {locationPicker}
+                  {logged && !latest && (
+                    <button className="tune-feed" onClick={() => show('interests')}>
+                      <SlidersHorizontal />
+                      {interests.length ? t.feed.tune : t.feed.choose}
+                    </button>
+                  )}
+                </div>
+                {city === 'All' && (cities.length > 0 || topicLinks.length > 0) && (
                   <div className="city-links">
                     {cities.length > 0 && <span>{t.feed.eventsIn}</span>}
                     {cities.slice(0, 6).map((name) => (
@@ -520,14 +631,11 @@ export default function Iventz({
                         {name}
                       </Link>
                     ))}
-                    {topicListings(events, now)
-                      .filter((item) => !item.city)
-                      .slice(0, 6)
-                      .map((item) => (
-                        <Link key={item.topic} href={listingPath(item)} prefetch={false}>
-                          {listingHeading(item, locale)}
-                        </Link>
-                      ))}
+                    {topicLinks.map((item) => (
+                      <Link key={item.topic} href={listingPath(item)} prefetch={false}>
+                        {listingHeading(item, locale)}
+                      </Link>
+                    ))}
                   </div>
                 )}
               </div>
@@ -538,15 +646,21 @@ export default function Iventz({
                 aria-label={view === 'search' ? t.feed.results : t.feed.community}
                 aria-busy={restoring}
               >
-                {visible
-                  .slice(0, count)
-                  .map((c) =>
-                    view === 'search' ? (
-                      <SearchResult key={c.slot.id} choice={c} actions={actions} />
-                    ) : (
-                      <Post key={c.event.id} choice={c} actions={actions} />
-                    ),
-                  )}
+                {view === 'search' ? (
+                  results
+                    .slice(0, count)
+                    .map((c) => <SearchResult key={c.slot.id} choice={c} actions={actions} />)
+                ) : (
+                  <FeedPosts
+                    key={JSON.stringify([logged, profile.public_id, interests, latest, city])}
+                    choices={feed}
+                    events={events}
+                    actions={actions}
+                    latest={latest}
+                    count={count}
+                    filtered={city !== 'All'}
+                  />
+                )}
                 {!restoring && !visible.length && (
                   <div className="empty">
                     <h2>{!events.length ? t.feed.none : t.feed.notFound}</h2>
@@ -563,8 +677,13 @@ export default function Iventz({
                         </button>
                       </>
                     )}
-                    {view === 'search' && (
-                      <button className="secondary" onClick={() => update(emptyFilters)}>
+                    {(view === 'search' || city !== 'All') && (
+                      <button
+                        className="secondary"
+                        onClick={() =>
+                          view === 'search' ? update(emptyFilters) : navigate('', false, 'All')
+                        }
+                      >
                         {t.feed.clearFilters}
                       </button>
                     )}
@@ -581,16 +700,32 @@ export default function Iventz({
           </>
         )}
       </main>
+      {editing && logged && (
+        <ChangeDialog
+          key={account.sessionKey}
+          account={account}
+          choice={editing}
+          close={() => {
+            account.setError('')
+            setEditing(undefined)
+          }}
+          saved={(own) => {
+            setEditing(undefined)
+            notify(own ? t.changes.updated : account.db ? t.changes.sent : t.changes.demoSent)
+          }}
+        />
+      )}
       {modal === 'login' && <Login account={account} close={() => show(null)} />}
-      {modal === 'profile' && logged && (
+      {(modal === 'profile' || modal === 'interests') && logged && (
         <ProfileDialog
           account={account}
+          interestsOnly={modal === 'interests'}
           close={() => show(null)}
           saved={() => {
             show(null)
             notify(t.toast.profileUpdated)
           }}
-          topics={[...new Set([...topics, ...events.map((e) => e.topic)])]}
+          topics={[...new Set([...topics, ...interests, ...events.map((e) => e.topic)])]}
         />
       )}
       {modal === 'add' && logged && (
@@ -605,7 +740,7 @@ export default function Iventz({
           open={open}
         />
       )}
-      {!modal && (message || account.error) && (
+      {!modal && !editing && (message || account.error) && (
         <div className="toast" role="status">
           {account.error || message}
           <button
